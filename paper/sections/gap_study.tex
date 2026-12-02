@@ -1,0 +1,8 @@
+\section{Diagnosing Passive Audit Failure}
+\label{sec:gap}
+
+A low score on original text can reflect weak learning, a weak baseline detector, or signal loss from rewriting. We score the same original and held-out documents against all three arms. Held-out originals match source language and genre. Their authoring batches are disjoint, and their derivatives stay out of training.
+
+For passive score $B$ and a prespecified threshold $\tau$, let $R_{\rm id}$ and $R_L$ be the proportions of exposed originals scored above $\tau$ in the original-trained and rewritten arms. We report $R_{\rm id}-R_L$ alongside both rates and the observed negative-set false-positive rate. The difference can be informative only when $R_{\rm id}$ is interpretable at the same false-positive budget. A limited negative pool may only support coarse threshold estimates. We report that resolution and show receiver operating characteristics as descriptive diagnostics.
+
+We estimate clean-source loss reduction $\bar\ell_{\rm filler}-\bar\ell_L$ with open checkpoints and report the shortfall relative to unlaundered training \citep{launderbench2027}. Neutral fact QA checks changes that source loss can miss. Unreadable or truncated rewrites stay in the retention denominator.

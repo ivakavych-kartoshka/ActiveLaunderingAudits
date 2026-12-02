@@ -1,0 +1,13 @@
+# Runs every synthetic smoke-test config. All outputs: synthetic smoke-test output, not a paper result.
+demo_configs:
+  - synthetic/rq1.yaml
+  - synthetic/rq2.yaml
+  - synthetic/rq3.yaml
+  - synthetic/baselines.yaml
+  - synthetic/gap.yaml
+  - synthetic/adaptive.yaml
+  - synthetic/ablation_dose.yaml
+  - synthetic/ablation_size.yaml
+  - synthetic/ablation_count.yaml
+  - synthetic/sensitivity_fixed_volume.yaml
+  - synthetic/sensitivity_one_prompt.yaml

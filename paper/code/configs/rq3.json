@@ -1,0 +1,9 @@
+{
+  "languages": ["en", "vi"],
+  "variants": ["marked", "unmarked"],
+  "documents": 120,
+  "minimum_readers_per_variant": 3,
+  "scale": [1, 2, 3, 4, 5],
+  "bootstrap_draws": 2000,
+  "bootstrap_seed": 178
+}

@@ -1,0 +1,11 @@
+{
+  "families": ["lexical", "stylistic", "structural", "semantic"],
+  "operations": ["lexical", "syntactic", "discourse", "summary", "roundtrip"],
+  "control_arms": ["identity", "filler"],
+  "adaptive_arms": ["dedup", "strict", "selective"],
+  "roundtrip_input_language": "vi",
+  "checkpoint": "Qwen/Qwen2.5-0.5B",
+  "dose": "0.005",
+  "total_tokens": 100000000,
+  "training_seeds": [41, 79, 137]
+}

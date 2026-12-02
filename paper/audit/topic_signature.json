@@ -1,0 +1,54 @@
+{
+  "required_core_terms": [
+    "Active Laundering Audits",
+    "Canaries That Survive Data Laundering",
+    "LaunderBench",
+    "efficient black-box audits for LLM data contamination",
+    "release-time canaries",
+    "plausible fictitious facts",
+    "matched never-released controls",
+    "paraphrase, summarization, and VI–EN–VI translation",
+    "black-box API",
+    "continued pretraining",
+    "exact permutation test"
+  ],
+  "required_equations": [
+    "n canaries per family, with matched never-released controls",
+    "alpha = 0.01 and the RQ2 threshold p < 0.01",
+    "Exact permutation-tail probability over the prespecified release-label assignments, with a named null and treatment of ties"
+  ],
+  "required_algorithm_names": [
+    "Release-time canary insertion",
+    "LaunderBench rewriting and VI–EN–VI translation",
+    "Continued pretraining on diluted owner text",
+    "Black-box canary queries and exact permutation testing"
+  ],
+  "required_theorem_directions": [
+    "Finite-sample false-positive control conditional on a valid randomization or exchangeability null",
+    "Feasibility of reaching p < 0.01 is distinct from empirical power",
+    "Evidence of robustness to laundering requires experiments"
+  ],
+  "required_experiment_variables": [
+    "canary family: lexical, stylistic, semantic, structural",
+    "five laundering conditions including VI–EN–VI round trip",
+    "canary count n",
+    "owner-token fraction 0.1%–1% in 100 million continued-pretraining tokens",
+    "Qwen2.5-0.5B and Qwen2.5-1.5B",
+    "adaptive LLM fact-check filtering and deduplication",
+    "power, empirical false-positive rate, human readability, and per-language error analysis"
+  ],
+  "required_baselines": [
+    "LaunderBench detectors",
+    "Min-K%++",
+    "random-sequence watermarks",
+    "STAMP-style rephrasings"
+  ],
+  "forbidden_topic_drifts": [
+    "Anchor-only reimplementation, survey, or tuning",
+    "A1 ChatAudit",
+    "A10 functional audits for laundered training code",
+    "C10 MPC-based usage audits",
+    "New central domain, benchmark family, attack class, or agenda",
+    "Omitting a locked research question, ablation, or adaptive condition"
+  ]
+}

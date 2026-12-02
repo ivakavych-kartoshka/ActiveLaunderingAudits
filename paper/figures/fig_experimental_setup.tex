@@ -1,0 +1,21 @@
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[x=\AuditX,y=1cm,stage/.style={text width=.18\textwidth,minimum height=11mm}]
+\path[use as bounding box] (0,0) rectangle (100,2.94);
+\node[audit/panel,text=OwnerBlue] at (1,2.74) {Matched experiment per seed};
+\node[audit/owner,stage] (sources) at (11,1.72) {\textbf{Authored pairs}\\4 families, EN and VI};
+\node[audit/rewrite,stage] (arms) at (37,1.72) {\textbf{Exposure arms}\\Original, rewrite, filler};
+\node[audit/infra,stage] (training) at (63,1.72) {\textbf{Matched training}\\Qwen2.5, 100M tokens};
+\node[audit/theory,stage] (scores) at (89,1.72) {\textbf{Evaluation}\\Retention, power, FPR};
+\draw[audit/transform] (sources.east) -- (arms.west);
+\draw[audit/data] (arms.east) -- (training.west);
+\draw[audit/check] (training.east) -- (scores.west);
+\node[audit/note,anchor=west] at (1,.54)
+  {Auxiliary readouts: passive controls, source utility, blinded readability, and per-language errors};
+\end{tikzpicture}
+\caption{\textbf{Matched training arms distinguish lost audit signal from weak learning.}
+Each seed uses the same starting checkpoint, token budget and evaluation panels
+across exposure arms. The auxiliary readouts locate failures in the text,
+model or scoring pipeline.}
+\label{fig:experiment}
+\end{figure*}

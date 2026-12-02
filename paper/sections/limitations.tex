@@ -1,0 +1,8 @@
+\section*{Limitations}
+\label{sec:limitations}
+
+This draft establishes the finite-sample calibration result and specifies the evaluation. The claims of empirical robustness, power and readability depend on training runs and human evaluation that are pending. The controlled corpus represents short fictional documents in English and Vietnamese. A single planned rewriting endpoint and two small Qwen2.5 checkpoints do not establish robustness across proprietary models, domains, languages, training regimes, or longer documents. The score assumes the API can reliably answer short questions, and refusals or degraded base-model instruction following can reduce power.
+
+The randomized-label guarantee requires an assignment-invariant response vector under the null. If public releases are indexed by retrieval, queried before the official audit, or otherwise leak into ancillary memory, a positive audit can be caused by those routes. Independent release randomness also requires preregistered, consistently evaluated panels. A developer able to remove all canaries, restrict output, or change endpoints between queries may erase the signal. Finally, license and training-use findings require independent evidence beyond the statistical result.
+
+This attribution limit follows from what a black-box auditor can observe \citep{casper2024blackbox}.

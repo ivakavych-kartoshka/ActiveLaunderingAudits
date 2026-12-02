@@ -1,0 +1,90 @@
+\section{Experiments}
+\label{sec:experiments}
+
+\paragraph{Protocol status.}
+Tables~\ref{tab:main} and~\ref{tab:baselines} and Figures~\ref{fig:rqone}--\ref{fig:rqthree} define the planned displays. The mathematical resolution bound is available now.
+
+\paragraph{Schedule.}
+The primary grid uses Qwen2.5-0.5B and $q=0.005$ for all five operators, with unlaundered and filler-only controls. We run three independent training and release seeds. Each checkpoint receives 100M input tokens, at sequence length 512, attention microbatch size 2 and 16 gradient-accumulation steps. The planned optimizer is AdamW with weight decay 0.1, learning rate $10^{-5}$, 3\% warmup and cosine decay \citep{loshchilov2019decoupled}. We use bfloat16 and gradient checkpointing. Checkpoints and baselines share the same input-token budget within each comparison. We verify peak memory and throughput on the 32 GB device before scheduling the grid; the plan's one to three days per run is a budget estimate. Appendix~\ref{app:implementation} gives the training and reporting contract.
+
+\paragraph{Baselines and access.}
+We report black-box fact QA, the sparse token-selection audit from \citet{tells2027} when the endpoint supports the required continuations, and passive LaunderBench scores \citep{launderbench2027}. We include target loss, \mink{} at its fixed 20\% setting \citep{zhang2025mink}, and a matched reference-loss difference in an open-checkpoint tier. The reference comparator uses the filler-only model. Logit-dependent scores are available in the experiment as diagnostic comparators. We also compare against a random-sequence watermark \citep{wei2024proving}, STAMP-style keyed rephrasings \citep{rastogi2025stamp}, and Cui et al.'s fact-marker design \citep{cui2025fictitious}. For the three watermark comparators we use matched, separately trained corpora with source quota, repetitions, and update schedule held fixed. Their native scoring rules are preserved. The STAMP-style runs use fixed paired alternatives. Cui-style runs include the authors' attribute-control QA scores and their prespecified statistic. We separately compare the paired randomization test on the same candidate outputs, where the design permits it, to isolate the calibration change.
+
+We calibrate scalar baselines on a separate negative panel and estimate FPR on held-out negatives. Report unattainable 1\% points when calibration is too coarse. Match query budgets within the output-only tier or report power against cost. Use training-seed means and standard deviations, with pair counts and failures shown. Nested panels share model uncertainty. At the full panel size there is one distinct test per checkpoint, so the three-seed power estimate is coarse.
+
+\subsection{RQ1: Which signals survive laundering?}
+\label{sec:rq1}
+
+For each family and operator, blinded annotation produces marker retention $S\in\{0,1\}$. The frozen output rubric produces recall $Y$. We estimate $\Pr(S=1)$, $\Pr(Y=1)$ and descriptively $\Pr(Y=1\mid S=1)$ for released canaries; null-candidate recall is reported alongside. We also record change in a neutral fact, output length, and lexical overlap. A short rewrite may omit more content simply by dropping more material. For summaries, we plot neutral-fact versus canary survival at the observed compression. For translation we audit preservation of referents, diacritics, and numeric or unit conversions. A pair remains in the primary analysis when a rewrite alters its marker.
+
+Our hypothesis is that lexical markers weaken under lexical rewriting, style and order weaken under discourse changes, and semantic markers survive meaning-preserving rewrites when the underlying fact is retained. Summaries may delete the relevant detail. An answer can disappear despite preserved meaning when exposure is too low for reliable model recall. Table~\ref{tab:main} puts these tests on a common detection scale. Figure~\ref{fig:rqone} shows the companion text-stage survival curves.
+
+\begin{table*}[t]
+\centering
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Canary family & Lexical & Syntactic & Discourse & Summary & VI--EN--VI \\
+\midrule
+Lexical     & \result{lexicallexical} & \result{lexicalsyntactic} & \result{lexicaldiscourse} & \result{lexicalsummary} & \result{lexicalroundtrip} \\
+Stylistic   & \result{stylisticlexical} & \result{stylisticsyntactic} & \result{stylisticdiscourse} & \result{stylisticsummary} & \result{stylisticroundtrip} \\
+Structural  & \result{structurallexical} & \result{structuralsyntactic} & \result{structuraldiscourse} & \result{structuralsummary} & \result{structuralroundtrip} \\
+Semantic    & \result{semanticlexical} & \result{semanticsyntactic} & \result{semanticdiscourse} & \result{semanticsummary} & \result{semanticroundtrip} \\
+\bottomrule
+\end{tabular}
+% Source on execution: results/summary.csv, projected by code/publish_results.py.
+\caption{\textbf{Detection power at a fixed 1\% false-positive budget is the primary comparison.}
+Cells report power $\uparrow$ (mean and standard deviation) by family and operation. The semantic
+family is the design under evaluation. \IfFileExists{results/main.complete}{}{\textit{\placeholder}}}
+\label{tab:main}
+\end{table*}
+
+\noindent\textbf{RQ1 answer.} The comparison is pending. Retention, recall, and audit power will be reported separately for every condition.
+
+\subsection{RQ2: How many canaries yield \texorpdfstring{$p<0.01$}{p < 0.01}?}
+\label{sec:rq2}
+
+The exact tail can pass the cutoff only if at least seven pairs are discordant. To estimate practical power, we query the full panel then draw prespecified nested panels of
+$n\in\{7,8,12,16,24,32,48,64\}$ from the eligible pairs,
+using common panel draws across compatible arms.
+In the round-trip condition the grid ends at 32. We estimate rejection probability at each $n$ from the exact procedure. Our descriptive target is the smallest tested $n$ with power at least 0.8 alongside observed null calibration. We report uncertainty and indicate when no tested $n$ reaches the target. When an observed curve informs a confirmatory $n$, that choice is evaluated on newly randomized pairs. Figure~\ref{fig:rqtwo} reserves the power display.
+
+\paragraph{Ablation and sensitivity.}
+With a fixed summary condition, vary dose over $\{0.001,0.005,0.01\}$ at 0.5B and model size over $\{0.5\mathrm{B},1.5\mathrm{B}\}$ at reference dose. Each model-size contrast uses the corresponding identity and filler diagnostics. Keep the $n$ sweep at fixed training exposure. Record a second count sensitivity with fixed canary-bearing token volume, where reducing unique facts increases repeat exposure per fact. Use a shared logged background stream and a fixed per-operator prompt version. Repeat the readout with one prompt per candidate and retain the three-prompt primary rule to distinguish score stability from changes in training.
+
+\paragraph{Adaptive filtering.}
+Apply deduplication and LLM fact-check filtering as distinct arms on the fixed summary rewrites with matched schedules. Exact and near-duplicate settings are frozen on pilot documents \citep{lee2022deduplicating}. A fact checker marks unsupported claims using a fixed authorized evidence collection. We retain the decision and pre/post text. In a strict mode it removes every unsupported claim. In an evidence-preserving mode it removes claims judged false or suspicious while retaining unsupported claims when the source context warrants them. Fictitious canaries cannot survive a strict filter that correctly identifies all of them as unsupported. The informative comparison measures what selective filtering retains, the cost to neutral content, and whether the model still recalls the retained signals. We report zero retention when the observation warrants it, including complete removals.
+
+\noindent\textbf{RQ2 answer.} Seven discordant pairs suffice only when all seven favor release. The panel size required for power 0.8 remains an empirical quantity.
+
+\subsection{RQ3: Do canaries harm human readability?}
+\label{sec:rq3}
+
+Blinded fluent readers rate unmarked and marked documents on a five-point readability scale. We plan a stratified panel of 120 documents split equally by language, with three independent ratings per variant. Assign each reader at most one version of a document and balance presentation order. Ask about coherence and ease of reading. Record edit conspicuity separately from fluency. Compare marked and unmarked variants within document using the median and mean paired difference, with intervals clustered by authoring document and sensitivity to rater. Report sample counts, inter-rater agreement, and language-stratified differences. The planned protocol and example display are in Appendix~\ref{app:experiments} and Figure~\ref{fig:rqthree}.
+
+\noindent\textbf{RQ3 answer.} Readability effects remain unmeasured. The paired ratings will quantify both direction and size by family and language.
+
+\begin{table}[t]
+\centering
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Method or score & Power $\uparrow$ & FPR $\downarrow$ \\
+\midrule
+Sparse token audit & \result{lcspower} & \result{lcsfpr} \\
+LaunderBench loss & \result{losspower} & \result{lossfpr} \\
+LaunderBench reference & \result{referencepower} & \result{referencefpr} \\
+\mink{} & \result{minkpower} & \result{minkfpr} \\
+Random sequence & \result{randompower} & \result{randomfpr} \\
+STAMP-style & \result{stamppower} & \result{stampfpr} \\
+Cui-style fact QA & \result{cuipower} & \result{cuifpr} \\
+Paired fact audit & \result{pairedpower} & \result{pairedfpr} \\
+\bottomrule
+\end{tabular}
+% Source on execution: results/baseline_summary.csv via code/publish_results.py.
+\caption{\textbf{Audit comparisons pair power with measured false positives.}
+This table is for the primary summary condition at matched dose.
+\IfFileExists{results/baselines.complete}{}{\textit{\placeholder}}}
+\label{tab:baselines}
+\end{table}
+
+\paragraph{Reproducibility.}
+We release aggregate CSVs with counts and access tiers alongside corpus, model, and protocol manifests. Appendix~\ref{app:experiments} lists the reproducibility artifacts and error categories.

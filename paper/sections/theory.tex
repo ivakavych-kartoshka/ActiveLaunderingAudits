@@ -1,0 +1,49 @@
+\section{Exact Calibration Under Randomized Release}
+\label{sec:theory}
+
+\begin{definition}[Paired release and score]
+For $i\in\{1,\ldots,n\}$ and $j\in\{0,1\}$, let $Y_{ij}\in\{0,1\}$ be the fixed-rule recall score for candidate $j$ of pair $i$. Let $A_i\in\{0,1\}$ denote the released candidate. With $D_i=Y_{i,A_i}-Y_{i,1-A_i}$, define $m=\sum_i\mathbf 1\{D_i\ne0\}$ and $w=\sum_i\mathbf 1\{D_i=1\}$. The integers satisfy $0\le w\le m\le n$.
+\end{definition}
+
+\begin{assumption}[Assignment and sharp null]
+\label{ass:rand}
+The audit panel, prompts and scoring rule are fixed before observing assignments and output. Release assignments are independent fair bits, drawn independently of ancillary audit randomness. Under the sharp null $H_0$, the entire candidate-score vector is invariant to the joint release assignment, conditional on all ancillary audit randomness. For the test it suffices that, under $H_0$, the assignment remains uniform conditional on the candidate-score vector and the prespecified design.
+\end{assumption}
+
+The null permits the model to prefer one candidate over the other. It requires that the preference under the audit protocol does not change when the release label changes. In a controlled no-exposure arm with isolated querying and no leaked registry, this corresponds to random assignment independent of baseline recall. It can fail for a deployed endpoint that retrieves current public text even when its weights never saw the corpus. Matching alone supplies no such guarantee.
+
+\begin{lemma}[Discordant signs]
+\label{lem:sign}
+Under Assumption~\ref{ass:rand}, conditional on the score vector, the released-wins count is $\mathrm{Binomial}(m,1/2)$.
+\end{lemma}
+
+\begin{theorem}[Finite-sample false-positive control]
+\label{thm:level}
+Under Assumption~\ref{ass:rand}, the one-sided exhaustive permutation tail
+\begin{equation}
+\label{eq:exact}
+p=2^{-m}\sum_{k=w}^{m}\binom{m}{k}
+\end{equation}
+satisfies $\Pr_{H_0}(p\le\alpha)\le\alpha$ for every $\alpha\in[0,1]$, including when $m=0$. The same bound holds for the strict rejection rule $p<\alpha$.
+\end{theorem}
+
+\paragraph{Proof sketch.}
+Only discordant pairs change released wins under a swap. Each of their $2^m$ orientations has equal weight, giving Lemma~\ref{lem:sign}. The upper-tail rank of $w$, with ties included, has conditional probability at most $\alpha$ of being no larger than $\alpha$. Averaging over scores proves the claim. Appendix~\ref{app:proofs} gives the full proof. This is an application of the finite randomization principle \citep{hemerik2018exact}. Exact here refers to the exhaustive null tail and valid finite-sample size. The discreteness of the statistic can make the attained size smaller than the nominal level.
+
+\begin{corollary}[Resolution at 1\%]
+\label{cor:resolution}
+For fixed $m$, the minimum possible $p$ is $2^{-m}$. Reaching $p<0.01$ requires at least seven discordant pairs. With exactly seven discordant pairs, all seven must favor release.
+\end{corollary}
+
+This is a lower bound on realizable discordance, not a sample-size claim. A panel of $n$ pairs may have few discordances after rewriting, or roughly as many wins for controls as for released canaries. The power sweep estimates the resulting sample-size requirement at a stated exposure.
+
+\begin{proposition}[Multiple claims]
+\label{prop:multiple}
+For $K$ registered tests whose true-null $p$-values satisfy Theorem~\ref{thm:level}, testing each at $\alpha/K$ controls the probability of any false rejection at $\alpha$. No independence across tests is required.
+\end{proposition}
+
+The bound follows by a union bound over true nulls. Holm's step-down procedure can be used if declared before evaluation \citep{holm1979simple}. Resolution across several claims depends on the corrected threshold. The descriptive sweep in this study will not be searched as an uncorrected confirmatory test.
+
+\begin{remark}[From signals to training]
+The conclusion is about assignment-dependent responses in the measured audit channel. If released facts are removed from the training input, or oracle responses are made independent of learned facts, the test still has its null calibration when the null holds. It has no general guarantee of detection.
+\end{remark}

@@ -1,0 +1,68 @@
+paper_section,page_or_algorithm_or_equation,paper_object,implementation_file,class_or_function_name,test_file,implementation_status,notes
+Sec. 3,Threat model,"Owner/developer capabilities, isolation, success criterion",src/active_laundering_audits/threat_model.py,ThreatModel,tests/test_attacks.py,implemented,
+Sec. 3,Ground truth arms,"Original-trained, rewritten, filler-only arms",src/active_laundering_audits/experiments/real_pipeline.py,arms,tests/test_cli.py,implemented_with_synthetic_demo,Real arms need GPU and data
+Sec. 4,Gap study,"R_id - R_L, negative FPR, tau",src/active_laundering_audits/methods/gap.py,detection_gap,tests/test_metrics.py,implemented_with_synthetic_demo,tau rule not specified; conformal 1% quantile used
+Sec. 4,Gap study,Loss reduction and shortfall,src/active_laundering_audits/methods/gap.py,loss_reduction,tests/test_metrics.py,implemented,
+Sec. 4,Gap study,ROC / AUROC descriptive,src/active_laundering_audits/methods/gap.py,roc_curve; auroc,tests/test_metrics.py,implemented,
+Sec. 5,Owner corpus,64 pairs/family EN/VI; passive held-out 256,src/active_laundering_audits/data/adapters.py,OwnerCorpusAdapter,tests/test_cli.py,not_implemented_requires_manual_data,Corpus must be authored; synthetic generator for tests
+Sec. 5,Background corpus,Dolma filler slice,src/active_laundering_audits/data/adapters.py,DolmaFillerAdapter,tests/test_cli.py,adapter_stub_waiting_for_external_dependency,
+Sec. 5,Five transformations,"lexical, syntactic, discourse, summary, VI-EN-VI",src/active_laundering_audits/methods/launder.py,TRANSFORMS; rewrite_queue; import_rewrites,tests/test_methods.py,implemented_with_synthetic_demo,LaunderBench verbatim prompts missing; provider runs offline
+Sec. 5,Round trip on VI subset,32 pairs/family,src/active_laundering_audits/methods/launder.py,eligible,tests/test_methods.py,implemented,
+Sec. 5,Splits,pilot/target/passive held-out by batch,src/active_laundering_audits/data/splits.py,split_by_batch,tests/test_synthetic_data.py,implemented,
+Sec. 6,Four signal families,"lexical, stylistic, semantic, structural",src/active_laundering_audits/data/synthetic.py,make_pair,tests/test_synthetic_data.py,implemented_with_synthetic_demo,Real canaries must be authored
+Sec. 6 step 1; Alg. 1 l.1,Insert and randomize,Fair release bit per pair; private registry,src/active_laundering_audits/methods/release.py,plant; draw_assignment,tests/test_methods.py,implemented,
+Sec. 6 step 2; Alg. 1 l.2,Launder,Apply L to released text only,src/active_laundering_audits/methods/launder.py,apply_operator,tests/test_methods.py,implemented,
+Sec. 6 step 3; Alg. 1 l.3,Continue pretraining,"Exact token budget, dose, neutral top-up",src/active_laundering_audits/methods/pretrain.py,pack_stream; owner_quota,tests/test_methods.py,implemented,
+Sec. 8 Schedule,Training hyperparameters,"AdamW, lr 1e-5, wd 0.1, warmup 3%, cosine, bf16, seq 512, 2x16",src/active_laundering_audits/methods/pretrain_gpu.py,train; TrainingConfig,tests/test_methods.py,adapter_stub_waiting_for_external_dependency,Needs GPU and Qwen checkpoints
+Sec. 6 step 4; Alg. 1 l.4,Query and score,"3 prompts, isolated, majority rule",src/active_laundering_audits/methods/query_score.py,build_queries; score_panel; candidate_score,tests/test_methods.py,implemented,
+Alg. 1 l.5,Count w and m,Definition 1,src/active_laundering_audits/methods/exact_test.py,discordance_counts,tests/test_methods.py,implemented,
+Alg. 1 l.6; Eq. (1),Exact tail,"p = 2^-m sum C(m,k)",src/active_laundering_audits/methods/exact_test.py,exact_p,tests/test_methods.py,implemented,
+Alg. 1 l.7; App. A,Decision,p < alpha via integer cross-product,src/active_laundering_audits/methods/exact_test.py,reject; paired_test,tests/test_methods.py,implemented,
+Alg. 1,Whole algorithm,Pluggable pipeline,src/active_laundering_audits/methods/audit.py,run_audit,tests/test_methods.py,implemented_with_synthetic_demo,
+Def. 1,Paired release and score,"Y, A, D, m, w",src/active_laundering_audits/data/schemas.py,ScoredPair,tests/test_schemas.py,implemented,
+Assumption 1,Assignment and sharp null,System randomness; frozen registry,src/active_laundering_audits/methods/release.py,draw_assignment,tests/test_methods.py,implemented,
+Lemma 1,Discordant signs,"Binomial(m,1/2)",src/active_laundering_audits/theory/bounds.py,null_distribution,tests/test_theory_checks.py,implemented,Check L1 passed
+Thm. 1,Finite-sample FP control,Exact size <= alpha,src/active_laundering_audits/theory/bounds.py,exact_size,tests/test_theory_checks.py,implemented,"Checks T1a, T1b, T1c passed"
+Cor. 1,Resolution at 1%,m >= 7,src/active_laundering_audits/theory/bounds.py,min_p; min_discordances; required_wins,tests/test_theory_checks.py,implemented,Check C1 passed
+Prop. 1,Multiple claims,Bonferroni,src/active_laundering_audits/metrics/statistics.py,bonferroni; holm,tests/test_theory_checks.py,implemented,Check P1 passed
+Remark 1,From signals to training,Calibration without detection guarantee,src/active_laundering_audits/experiments/simulator.py,SyntheticRecallModel,tests/test_reproducibility.py,implemented_with_synthetic_demo,
+Sec. 8.1,Retention S,Blinded labels; auto pre-screen,src/active_laundering_audits/methods/retention.py,auto_label; retention_metrics,tests/test_metrics.py,implemented_with_synthetic_demo,Human annotation required for paper
+Sec. 8.1,Recall and conditional recall,"Pr(Y=1), null recall, Pr(Y=1|S=1)",src/active_laundering_audits/methods/retention.py,conditional_recall,tests/test_metrics.py,implemented,
+Sec. 8.1,Neutral fact change,Neutral retention,src/active_laundering_audits/experiments/synthetic_runner.py,run_adaptive,tests/test_no_fake_results.py,implemented_with_synthetic_demo,Real neutral-fact annotation via same rubric
+Sec. 8.2,Nested panels,"n in {7..64}, round trip to 32",src/active_laundering_audits/methods/panels.py,nested_panels; panel_metrics,tests/test_methods.py,implemented,
+Sec. 8.2,Power target,smallest n with power >= 0.8,src/active_laundering_audits/methods/panels.py,smallest_n_reaching,tests/test_methods.py,implemented,
+Sec. 8.2,Dose ablation,"{0.001,0.005,0.01}",configs/ablations/dose.yaml,run_ablation,tests/test_no_fake_results.py,implemented_with_synthetic_demo,
+Sec. 8.2,Size ablation,0.5B vs 1.5B,configs/ablations/model_size.yaml,run_ablation,tests/test_no_fake_results.py,implemented_with_synthetic_demo,
+Sec. 8.2,Count at fixed exposure,nested panels,configs/ablations/count.yaml,run_rq2,tests/test_no_fake_results.py,implemented_with_synthetic_demo,
+Sec. 8.2,Fixed-volume sensitivity,"fewer facts, more repeats",configs/sensitivity/fixed_volume.yaml,run_fixed_volume,tests/test_no_fake_results.py,implemented_with_synthetic_demo,Real run needs separately prepared corpora
+Sec. 8.2,One-prompt readout,1 vs 3 prompts,configs/sensitivity/one_prompt.yaml,run_ablation,tests/test_no_fake_results.py,implemented_with_synthetic_demo,
+Sec. 8.2,Adaptive dedup,exact + trigram Jaccard,src/active_laundering_audits/attacks/dedup.py,deduplicate,tests/test_attacks.py,implemented,Threshold to be frozen on pilot
+Sec. 8.2,Adaptive fact check,strict and selective,src/active_laundering_audits/attacks/fact_check.py,SimulatedFactChecker,tests/test_attacks.py,implemented_with_synthetic_demo,Real filter is an offline LLM pass
+Sec. 8.2,Adaptive attacker,summary + step,src/active_laundering_audits/attacks/adaptive.py,AdaptiveLaunderer,tests/test_attacks.py,implemented_with_synthetic_demo,
+Sec. 8.3,Readability,"paired differences, clustered bootstrap",src/active_laundering_audits/metrics/metrics.py,readability_metrics,tests/test_metrics.py,implemented_with_synthetic_demo,Needs ethics approval and ratings
+Sec. 8.3,Inter-rater agreement,Krippendorff ordinal alpha,src/active_laundering_audits/metrics/metrics.py,krippendorff_alpha_ordinal,tests/test_metrics.py,implemented,Statistic not named in draft
+Sec. 8,Seed aggregation,mean and SD over 3 seeds,src/active_laundering_audits/metrics/statistics.py,seed_aggregate,tests/test_metrics.py,implemented,
+Sec. 8,Scalar calibration,disjoint negatives; unattainable 1%,src/active_laundering_audits/baselines/calibration.py,calibrate,tests/test_baselines.py,implemented,
+Table 2,LaunderBench loss,target loss,src/active_laundering_audits/baselines/likelihood.py,loss_score,tests/test_baselines.py,implemented,Model pass needs GPU
+Table 2,LaunderBench reference,target minus filler-only reference,src/active_laundering_audits/baselines/likelihood.py,reference_score,tests/test_baselines.py,implemented,
+Table 2,Min-K%++,20% setting,src/active_laundering_audits/baselines/likelihood.py,mink_pp_token_z; mink_pp_score,tests/test_baselines.py,implemented,
+Table 2,Sparse token audit,LCS policy (anchor #30534),src/active_laundering_audits/baselines/external_wrappers.py,SPARSE_TOKEN_AUDIT,tests/test_baselines.py,adapter_stub_waiting_for_external_dependency,
+Table 2,Random sequence,Wei et al. 2024,src/active_laundering_audits/baselines/external_wrappers.py,RANDOM_SEQUENCE_WATERMARK,tests/test_baselines.py,adapter_stub_waiting_for_external_dependency,
+Table 2,STAMP-style,keyed rephrasings,src/active_laundering_audits/baselines/external_wrappers.py,STAMP_REPHRASING,tests/test_baselines.py,adapter_stub_waiting_for_external_dependency,
+Table 2,Cui-style fact QA,attribute-control QA,src/active_laundering_audits/baselines/external_wrappers.py,CUI_FACT_QA,tests/test_baselines.py,adapter_stub_waiting_for_external_dependency,
+Table 2,Paired fact audit,proposed method,src/active_laundering_audits/baselines/paired_audit.py,PairedFactAudit,tests/test_baselines.py,implemented,Family not named in draft; semantic used
+Sec. 8 text,Black-box fact QA,"listed in text, no Table 2 row",audits/plan_vs_draft_diff.md,-,-,paper_inconsistency_detected,Ask authors which row it is
+Table 1,Detection power by family x operation,results/summary.csv; table_cells.tex,src/active_laundering_audits/experiments/export_paper_data.py,project,tests/test_export.py,implemented_with_synthetic_demo,No multiplicity correction declared: paper_inconsistency_detected (minor)
+Table 2,Power and FPR by method,results/baseline_summary.csv,src/active_laundering_audits/experiments/export_paper_data.py,project,tests/test_export.py,implemented_with_synthetic_demo,
+Table 3,Notation,symbols table,-,-,-,intentionally_out_of_scope,"Notation only, no data"
+Table 4,Condition matrix,arms per contrast,configs/,arms,tests/test_cli.py,implemented,
+Fig. rq1,Marker retention,"results/rq1_<family>.csv x,y",src/active_laundering_audits/experiments/export_paper_data.py,project,tests/test_export.py,implemented_with_synthetic_demo,
+Fig. rq2,Rejection vs panel size,"results/rq2_{exposed,filler}.csv",src/active_laundering_audits/experiments/export_paper_data.py,project,tests/test_export.py,implemented_with_synthetic_demo,
+Fig. rq3,Readability change,"results/rq3_{en,vi}.csv",src/active_laundering_audits/experiments/export_paper_data.py,project,tests/test_export.py,implemented_with_synthetic_demo,
+Figs. 1-4,"Overview, pipeline, theory dependencies, setup",TikZ diagrams,-,-,-,intentionally_out_of_scope,"Conceptual diagrams, not code outputs"
+App. B,Error taxonomy,stage labels; model-stage labels,src/active_laundering_audits/data/schemas.py,RETENTION_LABELS; MODEL_STAGE_LABELS,tests/test_schemas.py,implemented,Model-stage annotation is manual
+App. B,Negative panels,"filler-only FPR, disjoint IDs",src/active_laundering_audits/experiments/synthetic_runner.py,run_rq1,tests/test_reproducibility.py,implemented_with_synthetic_demo,
+App. A,Tie types,both recalled vs neither,src/active_laundering_audits/methods/query_score.py,tie_types,tests/test_methods.py,implemented,
+App. C,Outputs and cost accounting,"run records, timing, memory",src/active_laundering_audits/utils/provenance.py,RunRecord,tests/test_no_fake_results.py,implemented,GPU memory recorded in training_run.json
+Plan,Random-sequence vs plan 'LaunderBench detectors',see diff,audits/plan_vs_draft_diff.md,-,-,implemented,
+Plan,Plan-only 9-week schedule and Figure 1 drawing advice,not a code item,-,-,-,intentionally_out_of_scope,Writing plan

@@ -1,0 +1,10 @@
+# Size ablation: summary at q=0.005, Qwen2.5-0.5B vs 1.5B with each size's identity/filler (Table 4 'Size')
+base: ../default.yaml
+experiment: ablation_size
+runner: ablation
+ablation: {factor: model_size, levels: ["0.5B", "1.5B"], condition: summary}
+arms:
+  - {name: filler_1.5B, operation: filler, dose: "0", model: Qwen/Qwen2.5-1.5B}
+  - {name: identity_1.5B, operation: identity, model: Qwen/Qwen2.5-1.5B}
+  - {name: summary_1.5B, operation: summary, model: Qwen/Qwen2.5-1.5B}
+filler_arm: filler_1.5B

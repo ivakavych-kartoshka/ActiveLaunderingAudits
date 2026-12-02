@@ -1,0 +1,8 @@
+# Count sensitivity with fixed canary-bearing token volume: fewer unique facts -> more repeats per fact (Sec. 8.2).
+# Needs independent owner corpora prepared with the registered candidate count and dose.
+base: ../default.yaml
+experiment: sensitivity_fixed_volume
+runner: fixed_volume
+sensitivity: {unique_pairs_per_family: [16, 32, 64], condition: summary}
+arms:
+  - {name: summary}

@@ -1,0 +1,4 @@
+# Synthetic smoke-test config for baselines.yaml. Output: synthetic smoke-test output, not a paper result.
+base: ../baselines.yaml
+mode: synthetic
+

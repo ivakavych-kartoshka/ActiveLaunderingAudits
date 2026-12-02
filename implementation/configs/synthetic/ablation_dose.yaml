@@ -1,0 +1,4 @@
+# Synthetic smoke-test config for ablations/dose.yaml. Output: synthetic smoke-test output, not a paper result.
+base: ../ablations/dose.yaml
+mode: synthetic
+

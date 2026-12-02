@@ -1,0 +1,18 @@
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[node distance=4mm,stage/.style={text width=.81\columnwidth,
+  minimum height=7mm}]
+\path[use as bounding box] (-.5\columnwidth,-4) rectangle (.5\columnwidth,.62);
+\node[audit/owner,stage] (a) {\textbf{Assumption} \enspace Fair assignment under the null};
+\node[audit/infra,stage,below=of a] (l) {\textbf{Lemma} \enspace Fair signs for discordant pairs};
+\node[audit/theory,stage,below=of l] (t) {\textbf{Theorem} \enspace Finite-sample control};
+\node[audit/canary,stage,below=of t] (c) {\textbf{Corollary} \enspace Resolution at the 1\% threshold};
+\draw[audit/check] (a.south) -- (l.north);
+\draw[audit/check] (l.south) -- (t.north);
+\draw[audit/check] (t.south) -- (c.north);
+\end{tikzpicture}
+\caption{\textbf{The size guarantee follows from the release randomization.}
+The resolution result gives the smallest attainable tail, while power
+depends on recall and is measured separately. Dashed arrows indicate logical dependence.}
+\label{fig:theory}
+\end{figure}

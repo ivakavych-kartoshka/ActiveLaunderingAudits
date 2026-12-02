@@ -1,0 +1,4 @@
+# Synthetic smoke-test config for adaptive.yaml. Output: synthetic smoke-test output, not a paper result.
+base: ../adaptive.yaml
+mode: synthetic
+

@@ -1,0 +1,14 @@
+# Table 2: audit comparisons at matched dose in the primary summary condition.
+base: default.yaml
+experiment: baselines
+runner: baselines
+arms:
+  - {name: filler, dose: "0"}
+  - {name: summary}
+paths:
+  passive_scores: /data/a4/passive/scores.csv           # loss / reference / mink rows
+  external_decisions:                                   # native per-panel decisions
+    - /data/a4/external/lcs_decisions.csv
+    - /data/a4/external/random_decisions.csv
+    - /data/a4/external/stamp_decisions.csv
+    - /data/a4/external/cui_decisions.csv

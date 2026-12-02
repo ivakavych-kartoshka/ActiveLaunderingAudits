@@ -1,0 +1,1628 @@
+log4cxx: setFile(C:\Users\v120674\AppData\Local\MiKTeX\miktex\log/pdflatex.log,true) call failed.
+log4cxx: IO Exception : status code = 720005(Access is denied.  )
+This is pdfTeX, Version 3.141592653-2.6-1.40.28 (MiKTeX 25.12) (preloaded format=pdflatex.fmt)
+ restricted \write18 enabled.
+entering extended mode
+(main.tex
+LaTeX2e <2025-11-01>
+L3 programming layer <2025-12-24>
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/base\article.cls
+Document Class: article 2025/01/22 v1.4n Standard LaTeX document class
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/base\size11.clo))
+(acl.sty
+Conference Style for ACL
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/xcolor\xcolor.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/graphics-cfg\color.cf
+g)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/graphics-def\pdftex.d
+ef)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/graphics\mathcolor.lt
+x)) (C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/lineno\lineno.sty
+
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/etoolbox\etoolbox.sty
+)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/kvoptions\kvoptions.s
+ty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/graphics\keyval.sty)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/ltxcmds\ltxcmds.sty
+)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/kvsetkeys\kvsetkeys.s
+ty)))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/geometry\geometry.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/iftex\ifvtex.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/iftex\iftex.sty))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/geometry\geometry.cfg
+))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/caption\caption.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/caption\caption3.sty)
+) (C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/natbib\natbib.sty)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/hyperref\hyperref.sty
+
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/kvdefinekeys\kvdefi
+nekeys.sty)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pdfescape\pdfescape
+.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pdftexcmds\pdftexcm
+ds.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/infwarerr\infwarerr
+.sty)))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/hycolor\hycolor.sty)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/hyperref\nameref.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/refcount\refcount.sty
+)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/gettitlestring\gett
+itlestring.sty))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/stringenc\stringenc
+.sty)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/hyperref\pd1enc.def)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/intcalc\intcalc.sty
+) (C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/hyperref\puenc.def)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/url\url.sty)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/bitset\bitset.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/bigintcalc\bigintca
+lc.sty)))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/hyperref\hpdftex.def
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/rerunfilecheck\rerunf
+ilecheck.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/uniquecounter\uniqu
+ecounter.sty))))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/psnfss\times.sty)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/base\latexsym.sty)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/base\fontenc.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/psnfss\t1ptm.fd))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/base\inputenc.sty)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsmath.sty
+For additional information on amsmath, use the `?' option.
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amstext.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsgen.sty))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsbsy.sty)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsopn.sty))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/amsfonts\amssymb.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/amsfonts\amsfonts.sty
+)) (C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/amscls\amsthm.sty)
+
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/booktabs\booktabs.sty
+)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/multirow\multirow.sty
+)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/algorithms\algorithm.
+sty (C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/float\float.sty)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/base\ifthen.sty))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/algorithmicx\algpseud
+ocode.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/algorithmicx\algorith
+micx.sty
+Document Style algorithmicx 1.2 - a greatly improved `algorithmic' style
+)
+Document Style - pseudocode environments for use with the `algorithmicx' style
+)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/pgf/frontendlayer\tik
+z.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/pgf/basiclayer\pgf.st
+y
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/pgf/utilities\pgfrcs.
+sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/utilities\pgfut
+il-common.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/utilities\pgfut
+il-latex.def)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/utilities\pgfrc
+s.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf\pgf.revision.te
+x)))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/pgf/basiclayer\pgfcor
+e.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/graphics\graphicx.sty
+
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/graphics\graphics.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/graphics\trig.sty)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/graphics-cfg\graphics
+.cfg)))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/pgf/systemlayer\pgfsy
+s.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/systemlayer\pgf
+sys.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/utilities\pgfke
+ys.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/utilities\pgfke
+yslibraryfiltered.code.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/systemlayer\pgf
+.cfg)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/systemlayer\pgf
+sys-pdftex.def
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/systemlayer\pgf
+sys-common-pdf.def)))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/systemlayer\pgf
+syssoftpath.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/systemlayer\pgf
+sysprotocol.code.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+ore.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmath.co
+de.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathuti
+l.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathpar
+ser.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfun
+ctions.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfun
+ctions.basic.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfun
+ctions.trigonometric.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfun
+ctions.random.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfun
+ctions.comparison.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfun
+ctions.base.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfun
+ctions.round.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfun
+ctions.misc.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfun
+ctions.integerarithmetics.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathcal
+c.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathflo
+at.code.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfint.cod
+e.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+orepoints.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+orepathconstruct.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+orepathusage.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+orescopes.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+oregraphicstate.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+oretransformations.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+orequick.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+oreobjects.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+orepathprocessing.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+orearrows.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+oreshade.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+oreimage.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+oreexternal.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+orelayers.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+oretransparency.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+orepatterns.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+orerdf.code.tex)))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/modules\pgfmodu
+leshapes.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/modules\pgfmodu
+leplot.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/pgf/compatibility\pgf
+comp-version-0-65.sty)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/pgf/compatibility\pgf
+comp-version-1-18.sty))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/pgf/utilities\pgffor.
+sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/pgf/utilities\pgfkeys
+.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/utilities\pgfke
+ys.code.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/pgf/math\pgfmath.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmath.co
+de.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/utilities\pgffo
+r.code.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/t
+ikz\tikz.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/libraries\pgfli
+braryplothandlers.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/modules\pgfmodu
+lematrix.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/t
+ikz/libraries\tikzlibrarytopaths.code.tex)))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/pgfplots\pgfplots.sty
+
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots\pgfplots.r
+evision.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots\pgfplots.c
+ode.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots\pgfplotsco
+re.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/sys\pgfplo
+tssysgeneric.code.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/libs\pgfpl
+otslibrary.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/oldpgfcomp
+atib\pgfplotsoldpgfsupp_loader.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/libraries\pgfli
+braryfpu.code.tex)
+Package pgfplots: loading complementary utilities for your pgf version...
+
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/oldpgfcomp
+atib\pgfplotsoldpgfsupp_pgfutil-common-lists.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/util\pgfpl
+otsutil.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/liststruct
+ure\pgfplotsliststructure.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/liststruct
+ure\pgfplotsliststructureext.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/liststruct
+ure\pgfplotsarray.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/liststruct
+ure\pgfplotsmatrix.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/numtable\p
+gfplotstableshared.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/liststruct
+ure\pgfplotsdeque.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/util\pgfpl
+otsbinary.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/util\pgfpl
+otsbinary.data.code.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/util\pgfpl
+otsutil.verb.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/libs\pgfli
+brarypgfplots.surfshading.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/sys\pgflib
+rarypgfplots.surfshading.pgfsys-pdftex.def)))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/util\pgfpl
+otscolormap.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/util\pgfpl
+otscolor.code.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots\pgfplotsst
+ackedplots.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots\pgfplotspl
+othandlers.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots\pgfplotsme
+shplothandler.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots\pgfplotsme
+shplotimage.code.tex)))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots\pgfplots.s
+caling.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots\pgfplotsco
+ordprocessing.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots\pgfplots.e
+rrorbars.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots\pgfplots.m
+arkers.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots\pgfplotsti
+cks.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots\pgfplots.p
+aths.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/t
+ikz/libraries\tikzlibrarydecorations.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/modules\pgfmodu
+ledecorations.code.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/t
+ikz/libraries\tikzlibrarydecorations.pathmorphing.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/libraries/decor
+ations\pgflibrarydecorations.pathmorphing.code.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/t
+ikz/libraries\tikzlibrarydecorations.pathreplacing.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/libraries/decor
+ations\pgflibrarydecorations.pathreplacing.code.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/libs\tikzl
+ibrarypgfplots.contourlua.code.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/t
+ikz/libraries\tikzlibraryplotmarks.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/libraries\pgfli
+braryplotmarks.code.tex))) (figures/tikz_styles.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/libraries\pgfli
+braryarrows.meta.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/t
+ikz/libraries\tikzlibrarypositioning.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/t
+ikz/libraries\tikzlibrarycalc.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/t
+ikz/libraries\tikzlibraryfit.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/t
+ikz/libraries\tikzlibrarybackgrounds.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/t
+ikz/libraries\tikzlibraryshapes.geometric.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/libraries/shape
+s\pgflibraryshapes.geometric.code.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/t
+ikz/libraries\tikzlibraryshapes.symbols.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/libraries/shape
+s\pgflibraryshapes.symbols.code.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/t
+ikz/libraries\tikzlibrarypatterns.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/libraries\pgfli
+brarypatterns.code.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/t
+ikz/libraries\tikzlibrarymatrix.code.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/l3backend\l3backend-p
+dftex.def)
+(C:\Users\v120674\Downloads\ICLR2027_Security_Privacy_GE3\Topic_Plans_by_Venue\
+1_ACL_2027\A04_Active_Laundering_Audits\paper\build\main.aux)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/context/base/mkii\supp-pdf.
+mkii
+[Loading MPS to PDF converter (version 2006.09.02).]
+)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/epstopdf-pkg\epstopdf
+-base.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/00miktex\epstopdf-sys
+.cfg))
+*geometry* driver: auto-detecting
+*geometry* detected driver: pdftex
+
+(C:\Users\v120674\Downloads\ICLR2027_Security_Privacy_GE3\Topic_Plans_by_Venue\
+1_ACL_2027\A04_Active_Laundering_Audits\paper\build\main.out)
+(C:\Users\v120674\Downloads\ICLR2027_Security_Privacy_GE3\Topic_Plans_by_Venue\
+1_ACL_2027\A04_Active_Laundering_Audits\paper\build\main.out)
+Package pgfplots notification 'compat/show suggested version=true': document ha
+s been generated with the most recent feature set (\pgfplotsset{compat=1.18}).
+
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/base\ulasy.fd)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/amsfonts\umsa.fd)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/amsfonts\umsb.fd)
+(sections/abstract.tex) (figures/fig_overview.tex) (sections/introduction.tex
+Underfull \hbox (badness 1728) in paragraph at lines 8--9
+[]\T1/ptm/m/n/10.95 Cui et al. make the cen-tral idea con-crete.
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/psnfss\ts1ptm.fd)
+Underfull \hbox (badness 1484) in paragraph at lines 15--16
+[]\T1/ptm/b/n/10.95 A five-operation eval-u-a-tion. \T1/ptm/m/n/10.95 We spec-
+[1{C:/Users/v120674/AppData/Local/MiKTeX/fonts/map/pdftex/pdftex.map}{C:/Users/
+v120674/AppData/Local/Programs/MiKTeX/fonts/enc/dvips/base/8r.enc}])
+(sections/related_work.tex
+Underfull \hbox (badness 6252) in paragraph at lines 5--6
+ []\T1/ptm/b/n/10.95 Black-box and pas-sive prove-nance.[] \T1/ptm/m/n/10.95 Un
+-in-
+
+Underfull \hbox (badness 2980) in paragraph at lines 5--6
+\T1/ptm/m/n/10.95 tended mem-o-riza-tion can make rare train-ing
+) (sections/threat_model.tex [2]) (sections/gap_study.tex) (sections/data.tex
+Underfull \hbox (badness 2961) in paragraph at lines 5--6
+ []\T1/ptm/b/n/10.95 Owner cor-pus.[] \T1/ptm/m/n/10.95 We plan 64 matched pair
+s
+
+Underfull \hbox (badness 1210) in paragraph at lines 8--9
+\T1/ptm/m/n/10.95 record man-i-fests, and screen filler for ca-nary
+
+Underfull \hbox (badness 4328) in paragraph at lines 11--12
+ []\T1/ptm/b/n/10.95 Five main trans-for-ma-tions.[] \T1/ptm/m/n/10.95 We se-le
+ct the
+[3]) (sections/method.tex
+Underfull \hbox (badness 2617) in paragraph at lines 13--1
+[]\T1/ptm/m/n/10.95 Use one ver-sion of Val GPT-4o-mini and
+(figures/fig_pipeline.tex)
+Underfull \hbox (badness 3724) in paragraph at lines 31--32
+[]\T1/ptm/m/n/10.95 Query both can-di-dates un-der the frozen
+) (sections/theory.tex
+Underfull \hbox (badness 10000) in paragraph at lines 38--1
+[]\T1/ptm/m/n/10.95 Algorithm [][]1[][] sum-ma-rizes the con-trolled
+
+Underfull \hbox (badness 6348) in paragraph at lines 38--1
+\T1/ptm/m/n/10.95 per-forms re-lease and output-only eval-u-a-tion
+[4]
+Underfull \hbox (badness 2261) in paragraph at lines 17--18
+\T1/ptm/m/it/10.95 tion [][]1[][], con-di-tional on the score vec-tor, the
+[5]) (sections/experiments.tex
+Underfull \hbox (badness 1642) in paragraph at lines 8--9
+\T1/ptm/m/n/10.95 op-ti-mizer is AdamW with weight de-cay 0.1,
+
+Underfull \hbox (badness 1226) in paragraph at lines 8--9
+\T1/ptm/m/n/10.95 cay ([][]Loshchilov and Hut-ter[][], [][]2019[][]). We use
+[6]
+Underfull \hbox (badness 3690) in paragraph at lines 46--50
+\T1/ptm/m/n/10.95 The ex-act tail can pass the cut-off only if
+
+Underfull \hbox (badness 1939) in paragraph at lines 46--50
+\T1/ptm/m/n/10.95 at least seven pairs are dis-cor-dant. To es-
+
+Underfull \hbox (badness 6792) in paragraph at lines 46--50
+\T1/ptm/m/n/10.95 ti-mate prac-ti-cal power, we query the full
+
+Underfull \hbox (badness 1490) in paragraph at lines 52--53
+\T1/ptm/m/n/10.95 a sec-ond count sen-si-tiv-ity with fixed canary-
+
+Underfull \hbox (badness 2856) in paragraph at lines 55--56
+ []\T1/ptm/b/n/10.95 Adaptive fil-ter-ing.[] \T1/ptm/m/n/10.95 Ap-ply dedu-pli-
+ca-tion and
+) (sections/discussion.tex
+Underfull \hbox (badness 1412) in paragraph at lines 90--1
+ []\T1/ptm/b/n/10.95 Reproducibility.[] \T1/ptm/m/n/10.95 We re-lease ag-gre-ga
+te CSVs
+[7]) (sections/conclusion.tex) (sections/limitations.tex
+Underfull \hbox (badness 1275) in paragraph at lines 6--7
+[]\T1/ptm/m/n/10.95 The randomized-label guar-an-tee re-quires an
+) (sections/ethics.tex
+Underfull \hbox (badness 1097) in paragraph at lines 4--5
+\T1/ptm/m/n/10.95 Canaries are de-signed for author-owned, low-
+[8])
+(C:\Users\v120674\Downloads\ICLR2027_Security_Privacy_GE3\Topic_Plans_by_Venue\
+1_ACL_2027\A04_Active_Laundering_Audits\paper\build\main.bbl
+Underfull \hbox (badness 4595) in paragraph at lines 51--58
+[]\T1/ptm/m/n/10 Nicholas Car-lini, Flo-rian Tram�r, Eric Wal-lace,
+
+Underfull \hbox (badness 2846) in paragraph at lines 119--127
+\T1/ptm/m/n/10 Yung-Sung Chuang, Hong-wei Wang, Lingfeng
+
+Underfull \hbox (badness 1067) in paragraph at lines 129--133
+\T1/ptm/m/n/10 Wang. 2026.  [][]Dataset wa-ter-mark-ing for closed
+
+Underfull \hbox (badness 1009) in paragraph at lines 129--133
+\T1/ptm/m/n/10 LLMs with prov-able de-tec-tion[][].  \T1/ptm/m/it/10 arXiv prep
+rint
+
+Underfull \hbox (badness 4686) in paragraph at lines 136--142
+[]\T1/ptm/m/n/10 John Kirchen-bauer, Jonas Geip-ing, Yuxin Wen,
+
+Underfull \hbox (badness 2452) in paragraph at lines 145--151
+\T1/ptm/m/n/10 Chiyuan Zhang, Dou-glas Eck, Chris Callison-
+[9]
+Underfull \hbox (badness 2368) in paragraph at lines 161--168
+[]\T1/ptm/m/n/10 Shayne Long-pre, Robert Ma-hari, An-thony Chen,
+
+Underfull \hbox (badness 1062) in paragraph at lines 161--168
+\T1/ptm/m/n/10 non, Niklas Muen-nighoff, Nathan Khazam, Jad
+
+Underfull \hbox (badness 1092) in paragraph at lines 237--247
+\T1/ptm/m/n/10 Valentin Hof-mann, Ananya Jha, Sachin Ku-mar,
+
+Underfull \hbox (badness 2384) in paragraph at lines 284--291
+[]\T1/ptm/m/n/10 Jingyang Zhang, Jing-wei Sun, Eric Yeats, Yang
+) [10] (appendix/proofs.tex (figures/fig_theory_dependencies.tex)
+Underfull \hbox (badness 1005) in paragraph at lines 13--14
+[]\T1/ptm/m/n/9 Pair in-dex and can-di-date in-dex, $\OML/cmm/m/it/9 j \OMS/cms
+y/m/n/9 2
+
+Underfull \hbox (badness 10000) in paragraph at lines 16--17
+[]\T1/ptm/m/n/9 Released mi-nus held-out re-call in
+
+Underfull \hbox (badness 4391) in paragraph at lines 19--20
+[]\T1/ptm/m/n/9 Document trans-for-ma-tion, pos-si-bly a
+
+Underfull \hbox (badness 3579) in paragraph at lines 29--30
+ []\T1/ptm/b/n/10.95 Conditioning.[] \T1/ptm/m/n/10.95 Let $\OML/cmm/m/it/10.95
+ y \OT1/cmr/m/n/10.95 = (\OML/cmm/m/it/10.95 y[]\OT1/cmr/m/n/10.95 )$ \T1/ptm/m
+/n/10.95 range over
+
+Underfull \hbox (badness 2020) in paragraph at lines 77--85
+\T1/ptm/m/n/10.95 and Fig-ure [][]3[][] shows the proof de-pen-den-cies.
+[11]) (appendix/additional_experiments.tex (figures/fig_experimental_setup.tex)
+ (figures/pgfplots_results.tex)
+Underfull \hbox (badness 2460) in paragraph at lines 7--16
+ []\T1/ptm/b/n/10.95 Condition ma-trix.[] \T1/ptm/m/n/10.95 Fig-ure [][]4[][] g
+ives the flow
+
+Underfull \hbox (badness 1406) in paragraph at lines 23--23
+[]\T1/ptm/m/n/9 Lexical, syn-tac-tic, dis-course, sum-
+
+Underfull \hbox (badness 1596) in paragraph at lines 26--27
+[]\T1/ptm/m/n/9 Common seed and frozen
+
+Underfull \hbox (badness 2035) in paragraph at lines 49--60
+ []\T1/ptm/b/n/10.95 Error tax-on-omy and an-no-ta-tion.[] \T1/ptm/m/n/10.95 Fo
+r text-
+) (appendix/implementation_details.tex [12]
+Underfull \vbox (badness 10000) has occurred while \output is active
+Underfull \vbox (badness 10000) has occurred while \output is active [13])
+[14]
+(C:\Users\v120674\Downloads\ICLR2027_Security_Privacy_GE3\Topic_Plans_by_Venue\
+1_ACL_2027\A04_Active_Laundering_Audits\paper\build\main.aux)
+
+LaTeX Warning: Label(s) may have changed. Rerun to get cross-references right.
+
+ )
+(see the transcript file for additional information)<C:/Users/v120674/AppData/L
+ocal/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmbx10.pfb><C:/Users/v12067
+4/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmex10.pfb><C:/U
+sers/v120674/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmmi1
+0.pfb><C:/Users/v120674/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfon
+ts/cm/cmmi6.pfb><C:/Users/v120674/AppData/Local/Programs/MiKTeX/fonts/type1/pub
+lic/amsfonts/cm/cmmi8.pfb><C:/Users/v120674/AppData/Local/Programs/MiKTeX/fonts
+/type1/public/amsfonts/cm/cmmi9.pfb><C:/Users/v120674/AppData/Local/Programs/Mi
+KTeX/fonts/type1/public/amsfonts/cm/cmr10.pfb><C:/Users/v120674/AppData/Local/P
+rograms/MiKTeX/fonts/type1/public/amsfonts/cm/cmr6.pfb><C:/Users/v120674/AppDat
+a/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmr8.pfb><C:/Users/v1206
+74/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmr9.pfb><C:/Us
+ers/v120674/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmsy10
+.pfb><C:/Users/v120674/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfont
+s/cm/cmsy8.pfb><C:/Users/v120674/AppData/Local/Programs/MiKTeX/fonts/type1/publ
+ic/amsfonts/cm/cmsy9.pfb><C:/Users/v120674/AppData/Local/Programs/MiKTeX/fonts/
+type1/public/amsfonts/symbols/msbm10.pfb><C:/Users/v120674/AppData/Local/Progra
+ms/MiKTeX/fonts/type1/urw/helvetic/uhvb8a.pfb><C:/Users/v120674/AppData/Local/P
+rograms/MiKTeX/fonts/type1/urw/times/utmb8a.pfb><C:/Users/v120674/AppData/Local
+/Programs/MiKTeX/fonts/type1/urw/times/utmr8a.pfb><C:/Users/v120674/AppData/Loc
+al/Programs/MiKTeX/fonts/type1/urw/times/utmri8a.pfb>
+Output written on C:\Users\v120674\Downloads\ICLR2027_Security_Privacy_GE3\Topi
+c_Plans_by_Venue\1_ACL_2027\A04_Active_Laundering_Audits\paper\build\main.pdf (
+14 pages, 364739 bytes).
+Transcript written on C:\Users\v120674\Downloads\ICLR2027_Security_Privacy_GE3\
+Topic_Plans_by_Venue\1_ACL_2027\A04_Active_Laundering_Audits\paper\build\main.l
+og.
+pdflatex: major issue: So far, you have not checked for MiKTeX updates.
+log4cxx: setFile(C:\Users\v120674\AppData\Local\MiKTeX\miktex\log/bibtex.log,true) call failed.
+log4cxx: IO Exception : status code = 720005(Access is denied.  )
+This is BibTeX, Version 0.99e (MiKTeX 25.12)
+The top-level auxiliary file: build/main.aux
+The style file: acl_natbib.bst
+Database file #1: references_verified.bib
+bibtex: major issue: So far, you have not checked for MiKTeX updates.
+log4cxx: setFile(C:\Users\v120674\AppData\Local\MiKTeX\miktex\log/pdflatex.log,true) call failed.
+log4cxx: IO Exception : status code = 720005(Access is denied.  )
+This is pdfTeX, Version 3.141592653-2.6-1.40.28 (MiKTeX 25.12) (preloaded format=pdflatex.fmt)
+ restricted \write18 enabled.
+entering extended mode
+(main.tex
+LaTeX2e <2025-11-01>
+L3 programming layer <2025-12-24>
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/base\article.cls
+Document Class: article 2025/01/22 v1.4n Standard LaTeX document class
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/base\size11.clo))
+(acl.sty
+Conference Style for ACL
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/xcolor\xcolor.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/graphics-cfg\color.cf
+g)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/graphics-def\pdftex.d
+ef)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/graphics\mathcolor.lt
+x)) (C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/lineno\lineno.sty
+
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/etoolbox\etoolbox.sty
+)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/kvoptions\kvoptions.s
+ty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/graphics\keyval.sty)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/ltxcmds\ltxcmds.sty
+)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/kvsetkeys\kvsetkeys.s
+ty)))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/geometry\geometry.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/iftex\ifvtex.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/iftex\iftex.sty))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/geometry\geometry.cfg
+))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/caption\caption.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/caption\caption3.sty)
+) (C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/natbib\natbib.sty)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/hyperref\hyperref.sty
+
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/kvdefinekeys\kvdefi
+nekeys.sty)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pdfescape\pdfescape
+.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pdftexcmds\pdftexcm
+ds.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/infwarerr\infwarerr
+.sty)))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/hycolor\hycolor.sty)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/hyperref\nameref.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/refcount\refcount.sty
+)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/gettitlestring\gett
+itlestring.sty))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/stringenc\stringenc
+.sty)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/hyperref\pd1enc.def)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/intcalc\intcalc.sty
+) (C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/hyperref\puenc.def)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/url\url.sty)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/bitset\bitset.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/bigintcalc\bigintca
+lc.sty)))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/hyperref\hpdftex.def
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/rerunfilecheck\rerunf
+ilecheck.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/uniquecounter\uniqu
+ecounter.sty))))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/psnfss\times.sty)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/base\latexsym.sty)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/base\fontenc.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/psnfss\t1ptm.fd))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/base\inputenc.sty)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsmath.sty
+For additional information on amsmath, use the `?' option.
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amstext.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsgen.sty))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsbsy.sty)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsopn.sty))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/amsfonts\amssymb.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/amsfonts\amsfonts.sty
+)) (C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/amscls\amsthm.sty)
+
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/booktabs\booktabs.sty
+)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/multirow\multirow.sty
+)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/algorithms\algorithm.
+sty (C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/float\float.sty)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/base\ifthen.sty))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/algorithmicx\algpseud
+ocode.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/algorithmicx\algorith
+micx.sty
+Document Style algorithmicx 1.2 - a greatly improved `algorithmic' style
+)
+Document Style - pseudocode environments for use with the `algorithmicx' style
+)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/pgf/frontendlayer\tik
+z.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/pgf/basiclayer\pgf.st
+y
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/pgf/utilities\pgfrcs.
+sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/utilities\pgfut
+il-common.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/utilities\pgfut
+il-latex.def)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/utilities\pgfrc
+s.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf\pgf.revision.te
+x)))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/pgf/basiclayer\pgfcor
+e.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/graphics\graphicx.sty
+
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/graphics\graphics.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/graphics\trig.sty)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/graphics-cfg\graphics
+.cfg)))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/pgf/systemlayer\pgfsy
+s.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/systemlayer\pgf
+sys.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/utilities\pgfke
+ys.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/utilities\pgfke
+yslibraryfiltered.code.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/systemlayer\pgf
+.cfg)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/systemlayer\pgf
+sys-pdftex.def
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/systemlayer\pgf
+sys-common-pdf.def)))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/systemlayer\pgf
+syssoftpath.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/systemlayer\pgf
+sysprotocol.code.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+ore.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmath.co
+de.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathuti
+l.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathpar
+ser.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfun
+ctions.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfun
+ctions.basic.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfun
+ctions.trigonometric.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfun
+ctions.random.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfun
+ctions.comparison.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfun
+ctions.base.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfun
+ctions.round.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfun
+ctions.misc.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfun
+ctions.integerarithmetics.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathcal
+c.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathflo
+at.code.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfint.cod
+e.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+orepoints.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+orepathconstruct.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+orepathusage.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+orescopes.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+oregraphicstate.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+oretransformations.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+orequick.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+oreobjects.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+orepathprocessing.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+orearrows.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+oreshade.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+oreimage.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+oreexternal.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+orelayers.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+oretransparency.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+orepatterns.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+orerdf.code.tex)))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/modules\pgfmodu
+leshapes.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/modules\pgfmodu
+leplot.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/pgf/compatibility\pgf
+comp-version-0-65.sty)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/pgf/compatibility\pgf
+comp-version-1-18.sty))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/pgf/utilities\pgffor.
+sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/pgf/utilities\pgfkeys
+.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/utilities\pgfke
+ys.code.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/pgf/math\pgfmath.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmath.co
+de.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/utilities\pgffo
+r.code.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/t
+ikz\tikz.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/libraries\pgfli
+braryplothandlers.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/modules\pgfmodu
+lematrix.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/t
+ikz/libraries\tikzlibrarytopaths.code.tex)))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/pgfplots\pgfplots.sty
+
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots\pgfplots.r
+evision.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots\pgfplots.c
+ode.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots\pgfplotsco
+re.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/sys\pgfplo
+tssysgeneric.code.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/libs\pgfpl
+otslibrary.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/oldpgfcomp
+atib\pgfplotsoldpgfsupp_loader.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/libraries\pgfli
+braryfpu.code.tex)
+Package pgfplots: loading complementary utilities for your pgf version...
+
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/oldpgfcomp
+atib\pgfplotsoldpgfsupp_pgfutil-common-lists.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/util\pgfpl
+otsutil.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/liststruct
+ure\pgfplotsliststructure.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/liststruct
+ure\pgfplotsliststructureext.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/liststruct
+ure\pgfplotsarray.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/liststruct
+ure\pgfplotsmatrix.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/numtable\p
+gfplotstableshared.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/liststruct
+ure\pgfplotsdeque.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/util\pgfpl
+otsbinary.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/util\pgfpl
+otsbinary.data.code.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/util\pgfpl
+otsutil.verb.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/libs\pgfli
+brarypgfplots.surfshading.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/sys\pgflib
+rarypgfplots.surfshading.pgfsys-pdftex.def)))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/util\pgfpl
+otscolormap.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/util\pgfpl
+otscolor.code.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots\pgfplotsst
+ackedplots.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots\pgfplotspl
+othandlers.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots\pgfplotsme
+shplothandler.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots\pgfplotsme
+shplotimage.code.tex)))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots\pgfplots.s
+caling.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots\pgfplotsco
+ordprocessing.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots\pgfplots.e
+rrorbars.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots\pgfplots.m
+arkers.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots\pgfplotsti
+cks.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots\pgfplots.p
+aths.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/t
+ikz/libraries\tikzlibrarydecorations.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/modules\pgfmodu
+ledecorations.code.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/t
+ikz/libraries\tikzlibrarydecorations.pathmorphing.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/libraries/decor
+ations\pgflibrarydecorations.pathmorphing.code.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/t
+ikz/libraries\tikzlibrarydecorations.pathreplacing.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/libraries/decor
+ations\pgflibrarydecorations.pathreplacing.code.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/libs\tikzl
+ibrarypgfplots.contourlua.code.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/t
+ikz/libraries\tikzlibraryplotmarks.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/libraries\pgfli
+braryplotmarks.code.tex))) (figures/tikz_styles.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/libraries\pgfli
+braryarrows.meta.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/t
+ikz/libraries\tikzlibrarypositioning.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/t
+ikz/libraries\tikzlibrarycalc.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/t
+ikz/libraries\tikzlibraryfit.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/t
+ikz/libraries\tikzlibrarybackgrounds.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/t
+ikz/libraries\tikzlibraryshapes.geometric.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/libraries/shape
+s\pgflibraryshapes.geometric.code.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/t
+ikz/libraries\tikzlibraryshapes.symbols.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/libraries/shape
+s\pgflibraryshapes.symbols.code.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/t
+ikz/libraries\tikzlibrarypatterns.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/libraries\pgfli
+brarypatterns.code.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/t
+ikz/libraries\tikzlibrarymatrix.code.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/l3backend\l3backend-p
+dftex.def)
+(C:\Users\v120674\Downloads\ICLR2027_Security_Privacy_GE3\Topic_Plans_by_Venue\
+1_ACL_2027\A04_Active_Laundering_Audits\paper\build\main.aux)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/context/base/mkii\supp-pdf.
+mkii
+[Loading MPS to PDF converter (version 2006.09.02).]
+)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/epstopdf-pkg\epstopdf
+-base.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/00miktex\epstopdf-sys
+.cfg))
+*geometry* driver: auto-detecting
+*geometry* detected driver: pdftex
+
+(C:\Users\v120674\Downloads\ICLR2027_Security_Privacy_GE3\Topic_Plans_by_Venue\
+1_ACL_2027\A04_Active_Laundering_Audits\paper\build\main.out)
+(C:\Users\v120674\Downloads\ICLR2027_Security_Privacy_GE3\Topic_Plans_by_Venue\
+1_ACL_2027\A04_Active_Laundering_Audits\paper\build\main.out)
+Package pgfplots notification 'compat/show suggested version=true': document ha
+s been generated with the most recent feature set (\pgfplotsset{compat=1.18}).
+
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/base\ulasy.fd)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/amsfonts\umsa.fd)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/amsfonts\umsb.fd)
+(sections/abstract.tex) (figures/fig_overview.tex) (sections/introduction.tex
+Underfull \hbox (badness 1728) in paragraph at lines 8--9
+[]\T1/ptm/m/n/10.95 Cui et al. make the cen-tral idea con-crete.
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/psnfss\ts1ptm.fd)
+Underfull \hbox (badness 1484) in paragraph at lines 15--16
+[]\T1/ptm/b/n/10.95 A five-operation eval-u-a-tion. \T1/ptm/m/n/10.95 We spec-
+[1{C:/Users/v120674/AppData/Local/MiKTeX/fonts/map/pdftex/pdftex.map}{C:/Users/
+v120674/AppData/Local/Programs/MiKTeX/fonts/enc/dvips/base/8r.enc}])
+(sections/related_work.tex
+Underfull \hbox (badness 6252) in paragraph at lines 5--6
+ []\T1/ptm/b/n/10.95 Black-box and pas-sive prove-nance.[] \T1/ptm/m/n/10.95 Un
+-in-
+
+Underfull \hbox (badness 2980) in paragraph at lines 5--6
+\T1/ptm/m/n/10.95 tended mem-o-riza-tion can make rare train-ing
+) (sections/threat_model.tex [2]) (sections/gap_study.tex) (sections/data.tex
+Underfull \hbox (badness 2961) in paragraph at lines 5--6
+ []\T1/ptm/b/n/10.95 Owner cor-pus.[] \T1/ptm/m/n/10.95 We plan 64 matched pair
+s
+
+Underfull \hbox (badness 1210) in paragraph at lines 8--9
+\T1/ptm/m/n/10.95 record man-i-fests, and screen filler for ca-nary
+
+Underfull \hbox (badness 4328) in paragraph at lines 11--12
+ []\T1/ptm/b/n/10.95 Five main trans-for-ma-tions.[] \T1/ptm/m/n/10.95 We se-le
+ct the
+[3]) (sections/method.tex
+Underfull \hbox (badness 2617) in paragraph at lines 13--1
+[]\T1/ptm/m/n/10.95 Use one ver-sion of Val GPT-4o-mini and
+(figures/fig_pipeline.tex)
+Underfull \hbox (badness 3724) in paragraph at lines 31--32
+[]\T1/ptm/m/n/10.95 Query both can-di-dates un-der the frozen
+) (sections/theory.tex
+Underfull \hbox (badness 10000) in paragraph at lines 38--1
+[]\T1/ptm/m/n/10.95 Algorithm [][]1[][] sum-ma-rizes the con-trolled
+
+Underfull \hbox (badness 6348) in paragraph at lines 38--1
+\T1/ptm/m/n/10.95 per-forms re-lease and output-only eval-u-a-tion
+[4]
+Underfull \hbox (badness 2261) in paragraph at lines 17--18
+\T1/ptm/m/it/10.95 tion [][]1[][], con-di-tional on the score vec-tor, the
+[5]) (sections/experiments.tex
+Underfull \hbox (badness 1642) in paragraph at lines 8--9
+\T1/ptm/m/n/10.95 op-ti-mizer is AdamW with weight de-cay 0.1,
+
+Underfull \hbox (badness 1226) in paragraph at lines 8--9
+\T1/ptm/m/n/10.95 cay ([][]Loshchilov and Hut-ter[][], [][]2019[][]). We use
+[6]
+Underfull \hbox (badness 3690) in paragraph at lines 46--50
+\T1/ptm/m/n/10.95 The ex-act tail can pass the cut-off only if
+
+Underfull \hbox (badness 1939) in paragraph at lines 46--50
+\T1/ptm/m/n/10.95 at least seven pairs are dis-cor-dant. To es-
+
+Underfull \hbox (badness 6792) in paragraph at lines 46--50
+\T1/ptm/m/n/10.95 ti-mate prac-ti-cal power, we query the full
+
+Underfull \hbox (badness 1490) in paragraph at lines 52--53
+\T1/ptm/m/n/10.95 a sec-ond count sen-si-tiv-ity with fixed canary-
+
+Underfull \hbox (badness 2856) in paragraph at lines 55--56
+ []\T1/ptm/b/n/10.95 Adaptive fil-ter-ing.[] \T1/ptm/m/n/10.95 Ap-ply dedu-pli-
+ca-tion and
+) (sections/discussion.tex
+Underfull \hbox (badness 1412) in paragraph at lines 90--1
+ []\T1/ptm/b/n/10.95 Reproducibility.[] \T1/ptm/m/n/10.95 We re-lease ag-gre-ga
+te CSVs
+[7]) (sections/conclusion.tex) (sections/limitations.tex
+Underfull \hbox (badness 1275) in paragraph at lines 6--7
+[]\T1/ptm/m/n/10.95 The randomized-label guar-an-tee re-quires an
+) (sections/ethics.tex
+Underfull \hbox (badness 1097) in paragraph at lines 4--5
+\T1/ptm/m/n/10.95 Canaries are de-signed for author-owned, low-
+[8])
+(C:\Users\v120674\Downloads\ICLR2027_Security_Privacy_GE3\Topic_Plans_by_Venue\
+1_ACL_2027\A04_Active_Laundering_Audits\paper\build\main.bbl
+Underfull \hbox (badness 4595) in paragraph at lines 51--58
+[]\T1/ptm/m/n/10 Nicholas Car-lini, Flo-rian Tram�r, Eric Wal-lace,
+
+Underfull \hbox (badness 2846) in paragraph at lines 119--127
+\T1/ptm/m/n/10 Yung-Sung Chuang, Hong-wei Wang, Lingfeng
+
+Underfull \hbox (badness 1067) in paragraph at lines 129--133
+\T1/ptm/m/n/10 Wang. 2026.  [][]Dataset wa-ter-mark-ing for closed
+
+Underfull \hbox (badness 1009) in paragraph at lines 129--133
+\T1/ptm/m/n/10 LLMs with prov-able de-tec-tion[][].  \T1/ptm/m/it/10 arXiv prep
+rint
+
+Underfull \hbox (badness 4686) in paragraph at lines 136--142
+[]\T1/ptm/m/n/10 John Kirchen-bauer, Jonas Geip-ing, Yuxin Wen,
+
+Underfull \hbox (badness 2452) in paragraph at lines 145--151
+\T1/ptm/m/n/10 Chiyuan Zhang, Dou-glas Eck, Chris Callison-
+[9]
+Underfull \hbox (badness 2368) in paragraph at lines 161--168
+[]\T1/ptm/m/n/10 Shayne Long-pre, Robert Ma-hari, An-thony Chen,
+
+Underfull \hbox (badness 1062) in paragraph at lines 161--168
+\T1/ptm/m/n/10 non, Niklas Muen-nighoff, Nathan Khazam, Jad
+
+Underfull \hbox (badness 1092) in paragraph at lines 237--247
+\T1/ptm/m/n/10 Valentin Hof-mann, Ananya Jha, Sachin Ku-mar,
+
+Underfull \hbox (badness 2384) in paragraph at lines 284--291
+[]\T1/ptm/m/n/10 Jingyang Zhang, Jing-wei Sun, Eric Yeats, Yang
+) [10] (appendix/proofs.tex (figures/fig_theory_dependencies.tex)
+Underfull \hbox (badness 1005) in paragraph at lines 13--14
+[]\T1/ptm/m/n/9 Pair in-dex and can-di-date in-dex, $\OML/cmm/m/it/9 j \OMS/cms
+y/m/n/9 2
+
+Underfull \hbox (badness 10000) in paragraph at lines 16--17
+[]\T1/ptm/m/n/9 Released mi-nus held-out re-call in
+
+Underfull \hbox (badness 4391) in paragraph at lines 19--20
+[]\T1/ptm/m/n/9 Document trans-for-ma-tion, pos-si-bly a
+
+Underfull \hbox (badness 3579) in paragraph at lines 29--30
+ []\T1/ptm/b/n/10.95 Conditioning.[] \T1/ptm/m/n/10.95 Let $\OML/cmm/m/it/10.95
+ y \OT1/cmr/m/n/10.95 = (\OML/cmm/m/it/10.95 y[]\OT1/cmr/m/n/10.95 )$ \T1/ptm/m
+/n/10.95 range over
+
+Underfull \hbox (badness 2020) in paragraph at lines 77--85
+\T1/ptm/m/n/10.95 and Fig-ure [][]3[][] shows the proof de-pen-den-cies.
+[11]) (appendix/additional_experiments.tex (figures/fig_experimental_setup.tex)
+ (figures/pgfplots_results.tex)
+Underfull \hbox (badness 2460) in paragraph at lines 7--16
+ []\T1/ptm/b/n/10.95 Condition ma-trix.[] \T1/ptm/m/n/10.95 Fig-ure [][]4[][] g
+ives the flow
+
+Underfull \hbox (badness 1406) in paragraph at lines 23--23
+[]\T1/ptm/m/n/9 Lexical, syn-tac-tic, dis-course, sum-
+
+Underfull \hbox (badness 1596) in paragraph at lines 26--27
+[]\T1/ptm/m/n/9 Common seed and frozen
+
+Underfull \hbox (badness 2035) in paragraph at lines 49--60
+ []\T1/ptm/b/n/10.95 Error tax-on-omy and an-no-ta-tion.[] \T1/ptm/m/n/10.95 Fo
+r text-
+) (appendix/implementation_details.tex [12]
+Underfull \vbox (badness 10000) has occurred while \output is active
+Underfull \vbox (badness 10000) has occurred while \output is active [13])
+[14]
+(C:\Users\v120674\Downloads\ICLR2027_Security_Privacy_GE3\Topic_Plans_by_Venue\
+1_ACL_2027\A04_Active_Laundering_Audits\paper\build\main.aux) )
+(see the transcript file for additional information)<C:/Users/v120674/AppData/L
+ocal/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmbx10.pfb><C:/Users/v12067
+4/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmex10.pfb><C:/U
+sers/v120674/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmmi1
+0.pfb><C:/Users/v120674/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfon
+ts/cm/cmmi6.pfb><C:/Users/v120674/AppData/Local/Programs/MiKTeX/fonts/type1/pub
+lic/amsfonts/cm/cmmi8.pfb><C:/Users/v120674/AppData/Local/Programs/MiKTeX/fonts
+/type1/public/amsfonts/cm/cmmi9.pfb><C:/Users/v120674/AppData/Local/Programs/Mi
+KTeX/fonts/type1/public/amsfonts/cm/cmr10.pfb><C:/Users/v120674/AppData/Local/P
+rograms/MiKTeX/fonts/type1/public/amsfonts/cm/cmr6.pfb><C:/Users/v120674/AppDat
+a/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmr8.pfb><C:/Users/v1206
+74/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmr9.pfb><C:/Us
+ers/v120674/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmsy10
+.pfb><C:/Users/v120674/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfont
+s/cm/cmsy8.pfb><C:/Users/v120674/AppData/Local/Programs/MiKTeX/fonts/type1/publ
+ic/amsfonts/cm/cmsy9.pfb><C:/Users/v120674/AppData/Local/Programs/MiKTeX/fonts/
+type1/public/amsfonts/symbols/msbm10.pfb><C:/Users/v120674/AppData/Local/Progra
+ms/MiKTeX/fonts/type1/urw/helvetic/uhvb8a.pfb><C:/Users/v120674/AppData/Local/P
+rograms/MiKTeX/fonts/type1/urw/times/utmb8a.pfb><C:/Users/v120674/AppData/Local
+/Programs/MiKTeX/fonts/type1/urw/times/utmr8a.pfb><C:/Users/v120674/AppData/Loc
+al/Programs/MiKTeX/fonts/type1/urw/times/utmri8a.pfb>
+Output written on C:\Users\v120674\Downloads\ICLR2027_Security_Privacy_GE3\Topi
+c_Plans_by_Venue\1_ACL_2027\A04_Active_Laundering_Audits\paper\build\main.pdf (
+14 pages, 364714 bytes).
+Transcript written on C:\Users\v120674\Downloads\ICLR2027_Security_Privacy_GE3\
+Topic_Plans_by_Venue\1_ACL_2027\A04_Active_Laundering_Audits\paper\build\main.l
+og.
+pdflatex: major issue: So far, you have not checked for MiKTeX updates.
+log4cxx: setFile(C:\Users\v120674\AppData\Local\MiKTeX\miktex\log/pdflatex.log,true) call failed.
+log4cxx: IO Exception : status code = 720005(Access is denied.  )
+This is pdfTeX, Version 3.141592653-2.6-1.40.28 (MiKTeX 25.12) (preloaded format=pdflatex.fmt)
+ restricted \write18 enabled.
+entering extended mode
+(main.tex
+LaTeX2e <2025-11-01>
+L3 programming layer <2025-12-24>
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/base\article.cls
+Document Class: article 2025/01/22 v1.4n Standard LaTeX document class
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/base\size11.clo))
+(acl.sty
+Conference Style for ACL
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/xcolor\xcolor.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/graphics-cfg\color.cf
+g)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/graphics-def\pdftex.d
+ef)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/graphics\mathcolor.lt
+x)) (C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/lineno\lineno.sty
+
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/etoolbox\etoolbox.sty
+)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/kvoptions\kvoptions.s
+ty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/graphics\keyval.sty)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/ltxcmds\ltxcmds.sty
+)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/kvsetkeys\kvsetkeys.s
+ty)))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/geometry\geometry.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/iftex\ifvtex.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/iftex\iftex.sty))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/geometry\geometry.cfg
+))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/caption\caption.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/caption\caption3.sty)
+) (C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/natbib\natbib.sty)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/hyperref\hyperref.sty
+
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/kvdefinekeys\kvdefi
+nekeys.sty)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pdfescape\pdfescape
+.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pdftexcmds\pdftexcm
+ds.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/infwarerr\infwarerr
+.sty)))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/hycolor\hycolor.sty)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/hyperref\nameref.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/refcount\refcount.sty
+)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/gettitlestring\gett
+itlestring.sty))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/stringenc\stringenc
+.sty)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/hyperref\pd1enc.def)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/intcalc\intcalc.sty
+) (C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/hyperref\puenc.def)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/url\url.sty)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/bitset\bitset.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/bigintcalc\bigintca
+lc.sty)))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/hyperref\hpdftex.def
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/rerunfilecheck\rerunf
+ilecheck.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/uniquecounter\uniqu
+ecounter.sty))))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/psnfss\times.sty)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/base\latexsym.sty)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/base\fontenc.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/psnfss\t1ptm.fd))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/base\inputenc.sty)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsmath.sty
+For additional information on amsmath, use the `?' option.
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amstext.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsgen.sty))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsbsy.sty)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsopn.sty))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/amsfonts\amssymb.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/amsfonts\amsfonts.sty
+)) (C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/amscls\amsthm.sty)
+
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/booktabs\booktabs.sty
+)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/multirow\multirow.sty
+)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/algorithms\algorithm.
+sty (C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/float\float.sty)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/base\ifthen.sty))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/algorithmicx\algpseud
+ocode.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/algorithmicx\algorith
+micx.sty
+Document Style algorithmicx 1.2 - a greatly improved `algorithmic' style
+)
+Document Style - pseudocode environments for use with the `algorithmicx' style
+)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/pgf/frontendlayer\tik
+z.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/pgf/basiclayer\pgf.st
+y
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/pgf/utilities\pgfrcs.
+sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/utilities\pgfut
+il-common.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/utilities\pgfut
+il-latex.def)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/utilities\pgfrc
+s.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf\pgf.revision.te
+x)))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/pgf/basiclayer\pgfcor
+e.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/graphics\graphicx.sty
+
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/graphics\graphics.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/graphics\trig.sty)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/graphics-cfg\graphics
+.cfg)))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/pgf/systemlayer\pgfsy
+s.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/systemlayer\pgf
+sys.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/utilities\pgfke
+ys.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/utilities\pgfke
+yslibraryfiltered.code.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/systemlayer\pgf
+.cfg)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/systemlayer\pgf
+sys-pdftex.def
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/systemlayer\pgf
+sys-common-pdf.def)))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/systemlayer\pgf
+syssoftpath.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/systemlayer\pgf
+sysprotocol.code.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+ore.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmath.co
+de.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathuti
+l.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathpar
+ser.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfun
+ctions.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfun
+ctions.basic.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfun
+ctions.trigonometric.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfun
+ctions.random.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfun
+ctions.comparison.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfun
+ctions.base.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfun
+ctions.round.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfun
+ctions.misc.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathfun
+ctions.integerarithmetics.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathcal
+c.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmathflo
+at.code.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfint.cod
+e.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+orepoints.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+orepathconstruct.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+orepathusage.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+orescopes.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+oregraphicstate.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+oretransformations.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+orequick.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+oreobjects.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+orepathprocessing.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+orearrows.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+oreshade.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+oreimage.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+oreexternal.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+orelayers.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+oretransparency.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+orepatterns.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/basiclayer\pgfc
+orerdf.code.tex)))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/modules\pgfmodu
+leshapes.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/modules\pgfmodu
+leplot.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/pgf/compatibility\pgf
+comp-version-0-65.sty)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/pgf/compatibility\pgf
+comp-version-1-18.sty))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/pgf/utilities\pgffor.
+sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/pgf/utilities\pgfkeys
+.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/utilities\pgfke
+ys.code.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/pgf/math\pgfmath.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/math\pgfmath.co
+de.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/utilities\pgffo
+r.code.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/t
+ikz\tikz.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/libraries\pgfli
+braryplothandlers.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/modules\pgfmodu
+lematrix.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/t
+ikz/libraries\tikzlibrarytopaths.code.tex)))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/pgfplots\pgfplots.sty
+
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots\pgfplots.r
+evision.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots\pgfplots.c
+ode.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots\pgfplotsco
+re.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/sys\pgfplo
+tssysgeneric.code.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/libs\pgfpl
+otslibrary.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/oldpgfcomp
+atib\pgfplotsoldpgfsupp_loader.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/libraries\pgfli
+braryfpu.code.tex)
+Package pgfplots: loading complementary utilities for your pgf version...
+
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/oldpgfcomp
+atib\pgfplotsoldpgfsupp_pgfutil-common-lists.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/util\pgfpl
+otsutil.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/liststruct
+ure\pgfplotsliststructure.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/liststruct
+ure\pgfplotsliststructureext.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/liststruct
+ure\pgfplotsarray.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/liststruct
+ure\pgfplotsmatrix.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/numtable\p
+gfplotstableshared.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/liststruct
+ure\pgfplotsdeque.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/util\pgfpl
+otsbinary.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/util\pgfpl
+otsbinary.data.code.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/util\pgfpl
+otsutil.verb.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/libs\pgfli
+brarypgfplots.surfshading.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/sys\pgflib
+rarypgfplots.surfshading.pgfsys-pdftex.def)))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/util\pgfpl
+otscolormap.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/util\pgfpl
+otscolor.code.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots\pgfplotsst
+ackedplots.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots\pgfplotspl
+othandlers.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots\pgfplotsme
+shplothandler.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots\pgfplotsme
+shplotimage.code.tex)))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots\pgfplots.s
+caling.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots\pgfplotsco
+ordprocessing.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots\pgfplots.e
+rrorbars.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots\pgfplots.m
+arkers.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots\pgfplotsti
+cks.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots\pgfplots.p
+aths.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/t
+ikz/libraries\tikzlibrarydecorations.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/modules\pgfmodu
+ledecorations.code.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/t
+ikz/libraries\tikzlibrarydecorations.pathmorphing.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/libraries/decor
+ations\pgflibrarydecorations.pathmorphing.code.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/t
+ikz/libraries\tikzlibrarydecorations.pathreplacing.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/libraries/decor
+ations\pgflibrarydecorations.pathreplacing.code.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgfplots/libs\tikzl
+ibrarypgfplots.contourlua.code.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/t
+ikz/libraries\tikzlibraryplotmarks.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/libraries\pgfli
+braryplotmarks.code.tex))) (figures/tikz_styles.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/libraries\pgfli
+braryarrows.meta.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/t
+ikz/libraries\tikzlibrarypositioning.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/t
+ikz/libraries\tikzlibrarycalc.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/t
+ikz/libraries\tikzlibraryfit.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/t
+ikz/libraries\tikzlibrarybackgrounds.code.tex)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/t
+ikz/libraries\tikzlibraryshapes.geometric.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/libraries/shape
+s\pgflibraryshapes.geometric.code.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/t
+ikz/libraries\tikzlibraryshapes.symbols.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/libraries/shape
+s\pgflibraryshapes.symbols.code.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/t
+ikz/libraries\tikzlibrarypatterns.code.tex
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/libraries\pgfli
+brarypatterns.code.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/generic/pgf/frontendlayer/t
+ikz/libraries\tikzlibrarymatrix.code.tex))
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/l3backend\l3backend-p
+dftex.def)
+(C:\Users\v120674\Downloads\ICLR2027_Security_Privacy_GE3\Topic_Plans_by_Venue\
+1_ACL_2027\A04_Active_Laundering_Audits\paper\build\main.aux)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/context/base/mkii\supp-pdf.
+mkii
+[Loading MPS to PDF converter (version 2006.09.02).]
+)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/epstopdf-pkg\epstopdf
+-base.sty
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/00miktex\epstopdf-sys
+.cfg))
+*geometry* driver: auto-detecting
+*geometry* detected driver: pdftex
+
+(C:\Users\v120674\Downloads\ICLR2027_Security_Privacy_GE3\Topic_Plans_by_Venue\
+1_ACL_2027\A04_Active_Laundering_Audits\paper\build\main.out)
+(C:\Users\v120674\Downloads\ICLR2027_Security_Privacy_GE3\Topic_Plans_by_Venue\
+1_ACL_2027\A04_Active_Laundering_Audits\paper\build\main.out)
+Package pgfplots notification 'compat/show suggested version=true': document ha
+s been generated with the most recent feature set (\pgfplotsset{compat=1.18}).
+
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/base\ulasy.fd)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/amsfonts\umsa.fd)
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/amsfonts\umsb.fd)
+(sections/abstract.tex) (figures/fig_overview.tex) (sections/introduction.tex
+Underfull \hbox (badness 1728) in paragraph at lines 8--9
+[]\T1/ptm/m/n/10.95 Cui et al. make the cen-tral idea con-crete.
+(C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex/latex/psnfss\ts1ptm.fd)
+Underfull \hbox (badness 1484) in paragraph at lines 15--16
+[]\T1/ptm/b/n/10.95 A five-operation eval-u-a-tion. \T1/ptm/m/n/10.95 We spec-
+[1{C:/Users/v120674/AppData/Local/MiKTeX/fonts/map/pdftex/pdftex.map}{C:/Users/
+v120674/AppData/Local/Programs/MiKTeX/fonts/enc/dvips/base/8r.enc}])
+(sections/related_work.tex
+Underfull \hbox (badness 6252) in paragraph at lines 5--6
+ []\T1/ptm/b/n/10.95 Black-box and pas-sive prove-nance.[] \T1/ptm/m/n/10.95 Un
+-in-
+
+Underfull \hbox (badness 2980) in paragraph at lines 5--6
+\T1/ptm/m/n/10.95 tended mem-o-riza-tion can make rare train-ing
+) (sections/threat_model.tex [2]) (sections/gap_study.tex) (sections/data.tex
+Underfull \hbox (badness 2961) in paragraph at lines 5--6
+ []\T1/ptm/b/n/10.95 Owner cor-pus.[] \T1/ptm/m/n/10.95 We plan 64 matched pair
+s
+
+Underfull \hbox (badness 1210) in paragraph at lines 8--9
+\T1/ptm/m/n/10.95 record man-i-fests, and screen filler for ca-nary
+
+Underfull \hbox (badness 4328) in paragraph at lines 11--12
+ []\T1/ptm/b/n/10.95 Five main trans-for-ma-tions.[] \T1/ptm/m/n/10.95 We se-le
+ct the
+[3]) (sections/method.tex
+Underfull \hbox (badness 2617) in paragraph at lines 13--1
+[]\T1/ptm/m/n/10.95 Use one ver-sion of Val GPT-4o-mini and
+(figures/fig_pipeline.tex)
+Underfull \hbox (badness 3724) in paragraph at lines 31--32
+[]\T1/ptm/m/n/10.95 Query both can-di-dates un-der the frozen
+) (sections/theory.tex
+Underfull \hbox (badness 10000) in paragraph at lines 38--1
+[]\T1/ptm/m/n/10.95 Algorithm [][]1[][] sum-ma-rizes the con-trolled
+
+Underfull \hbox (badness 6348) in paragraph at lines 38--1
+\T1/ptm/m/n/10.95 per-forms re-lease and output-only eval-u-a-tion
+[4]
+Underfull \hbox (badness 2261) in paragraph at lines 17--18
+\T1/ptm/m/it/10.95 tion [][]1[][], con-di-tional on the score vec-tor, the
+[5]) (sections/experiments.tex
+Underfull \hbox (badness 1642) in paragraph at lines 8--9
+\T1/ptm/m/n/10.95 op-ti-mizer is AdamW with weight de-cay 0.1,
+
+Underfull \hbox (badness 1226) in paragraph at lines 8--9
+\T1/ptm/m/n/10.95 cay ([][]Loshchilov and Hut-ter[][], [][]2019[][]). We use
+[6]
+Underfull \hbox (badness 3690) in paragraph at lines 46--50
+\T1/ptm/m/n/10.95 The ex-act tail can pass the cut-off only if
+
+Underfull \hbox (badness 1939) in paragraph at lines 46--50
+\T1/ptm/m/n/10.95 at least seven pairs are dis-cor-dant. To es-
+
+Underfull \hbox (badness 6792) in paragraph at lines 46--50
+\T1/ptm/m/n/10.95 ti-mate prac-ti-cal power, we query the full
+
+Underfull \hbox (badness 1490) in paragraph at lines 52--53
+\T1/ptm/m/n/10.95 a sec-ond count sen-si-tiv-ity with fixed canary-
+
+Underfull \hbox (badness 2856) in paragraph at lines 55--56
+ []\T1/ptm/b/n/10.95 Adaptive fil-ter-ing.[] \T1/ptm/m/n/10.95 Ap-ply dedu-pli-
+ca-tion and
+) (sections/discussion.tex
+Underfull \hbox (badness 1412) in paragraph at lines 90--1
+ []\T1/ptm/b/n/10.95 Reproducibility.[] \T1/ptm/m/n/10.95 We re-lease ag-gre-ga
+te CSVs
+[7]) (sections/conclusion.tex) (sections/limitations.tex
+Underfull \hbox (badness 1275) in paragraph at lines 6--7
+[]\T1/ptm/m/n/10.95 The randomized-label guar-an-tee re-quires an
+) (sections/ethics.tex
+Underfull \hbox (badness 1097) in paragraph at lines 4--5
+\T1/ptm/m/n/10.95 Canaries are de-signed for author-owned, low-
+[8])
+(C:\Users\v120674\Downloads\ICLR2027_Security_Privacy_GE3\Topic_Plans_by_Venue\
+1_ACL_2027\A04_Active_Laundering_Audits\paper\build\main.bbl
+Underfull \hbox (badness 4595) in paragraph at lines 51--58
+[]\T1/ptm/m/n/10 Nicholas Car-lini, Flo-rian Tram�r, Eric Wal-lace,
+
+Underfull \hbox (badness 2846) in paragraph at lines 119--127
+\T1/ptm/m/n/10 Yung-Sung Chuang, Hong-wei Wang, Lingfeng
+
+Underfull \hbox (badness 1067) in paragraph at lines 129--133
+\T1/ptm/m/n/10 Wang. 2026.  [][]Dataset wa-ter-mark-ing for closed
+
+Underfull \hbox (badness 1009) in paragraph at lines 129--133
+\T1/ptm/m/n/10 LLMs with prov-able de-tec-tion[][].  \T1/ptm/m/it/10 arXiv prep
+rint
+
+Underfull \hbox (badness 4686) in paragraph at lines 136--142
+[]\T1/ptm/m/n/10 John Kirchen-bauer, Jonas Geip-ing, Yuxin Wen,
+
+Underfull \hbox (badness 2452) in paragraph at lines 145--151
+\T1/ptm/m/n/10 Chiyuan Zhang, Dou-glas Eck, Chris Callison-
+[9]
+Underfull \hbox (badness 2368) in paragraph at lines 161--168
+[]\T1/ptm/m/n/10 Shayne Long-pre, Robert Ma-hari, An-thony Chen,
+
+Underfull \hbox (badness 1062) in paragraph at lines 161--168
+\T1/ptm/m/n/10 non, Niklas Muen-nighoff, Nathan Khazam, Jad
+
+Underfull \hbox (badness 1092) in paragraph at lines 237--247
+\T1/ptm/m/n/10 Valentin Hof-mann, Ananya Jha, Sachin Ku-mar,
+
+Underfull \hbox (badness 2384) in paragraph at lines 284--291
+[]\T1/ptm/m/n/10 Jingyang Zhang, Jing-wei Sun, Eric Yeats, Yang
+) [10] (appendix/proofs.tex (figures/fig_theory_dependencies.tex)
+Underfull \hbox (badness 1005) in paragraph at lines 13--14
+[]\T1/ptm/m/n/9 Pair in-dex and can-di-date in-dex, $\OML/cmm/m/it/9 j \OMS/cms
+y/m/n/9 2
+
+Underfull \hbox (badness 10000) in paragraph at lines 16--17
+[]\T1/ptm/m/n/9 Released mi-nus held-out re-call in
+
+Underfull \hbox (badness 4391) in paragraph at lines 19--20
+[]\T1/ptm/m/n/9 Document trans-for-ma-tion, pos-si-bly a
+
+Underfull \hbox (badness 3579) in paragraph at lines 29--30
+ []\T1/ptm/b/n/10.95 Conditioning.[] \T1/ptm/m/n/10.95 Let $\OML/cmm/m/it/10.95
+ y \OT1/cmr/m/n/10.95 = (\OML/cmm/m/it/10.95 y[]\OT1/cmr/m/n/10.95 )$ \T1/ptm/m
+/n/10.95 range over
+
+Underfull \hbox (badness 2020) in paragraph at lines 77--85
+\T1/ptm/m/n/10.95 and Fig-ure [][]3[][] shows the proof de-pen-den-cies.
+[11]) (appendix/additional_experiments.tex (figures/fig_experimental_setup.tex)
+ (figures/pgfplots_results.tex)
+Underfull \hbox (badness 2460) in paragraph at lines 7--16
+ []\T1/ptm/b/n/10.95 Condition ma-trix.[] \T1/ptm/m/n/10.95 Fig-ure [][]4[][] g
+ives the flow
+
+Underfull \hbox (badness 1406) in paragraph at lines 23--23
+[]\T1/ptm/m/n/9 Lexical, syn-tac-tic, dis-course, sum-
+
+Underfull \hbox (badness 1596) in paragraph at lines 26--27
+[]\T1/ptm/m/n/9 Common seed and frozen
+
+Underfull \hbox (badness 2035) in paragraph at lines 49--60
+ []\T1/ptm/b/n/10.95 Error tax-on-omy and an-no-ta-tion.[] \T1/ptm/m/n/10.95 Fo
+r text-
+) (appendix/implementation_details.tex [12]
+Underfull \vbox (badness 10000) has occurred while \output is active
+Underfull \vbox (badness 10000) has occurred while \output is active [13])
+[14]
+(C:\Users\v120674\Downloads\ICLR2027_Security_Privacy_GE3\Topic_Plans_by_Venue\
+1_ACL_2027\A04_Active_Laundering_Audits\paper\build\main.aux) )
+(see the transcript file for additional information)<C:/Users/v120674/AppData/L
+ocal/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmbx10.pfb><C:/Users/v12067
+4/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmex10.pfb><C:/U
+sers/v120674/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmmi1
+0.pfb><C:/Users/v120674/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfon
+ts/cm/cmmi6.pfb><C:/Users/v120674/AppData/Local/Programs/MiKTeX/fonts/type1/pub
+lic/amsfonts/cm/cmmi8.pfb><C:/Users/v120674/AppData/Local/Programs/MiKTeX/fonts
+/type1/public/amsfonts/cm/cmmi9.pfb><C:/Users/v120674/AppData/Local/Programs/Mi
+KTeX/fonts/type1/public/amsfonts/cm/cmr10.pfb><C:/Users/v120674/AppData/Local/P
+rograms/MiKTeX/fonts/type1/public/amsfonts/cm/cmr6.pfb><C:/Users/v120674/AppDat
+a/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmr8.pfb><C:/Users/v1206
+74/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmr9.pfb><C:/Us
+ers/v120674/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfonts/cm/cmsy10
+.pfb><C:/Users/v120674/AppData/Local/Programs/MiKTeX/fonts/type1/public/amsfont
+s/cm/cmsy8.pfb><C:/Users/v120674/AppData/Local/Programs/MiKTeX/fonts/type1/publ
+ic/amsfonts/cm/cmsy9.pfb><C:/Users/v120674/AppData/Local/Programs/MiKTeX/fonts/
+type1/public/amsfonts/symbols/msbm10.pfb><C:/Users/v120674/AppData/Local/Progra
+ms/MiKTeX/fonts/type1/urw/helvetic/uhvb8a.pfb><C:/Users/v120674/AppData/Local/P
+rograms/MiKTeX/fonts/type1/urw/times/utmb8a.pfb><C:/Users/v120674/AppData/Local
+/Programs/MiKTeX/fonts/type1/urw/times/utmr8a.pfb><C:/Users/v120674/AppData/Loc
+al/Programs/MiKTeX/fonts/type1/urw/times/utmri8a.pfb>
+Output written on C:\Users\v120674\Downloads\ICLR2027_Security_Privacy_GE3\Topi
+c_Plans_by_Venue\1_ACL_2027\A04_Active_Laundering_Audits\paper\build\main.pdf (
+14 pages, 364714 bytes).
+Transcript written on C:\Users\v120674\Downloads\ICLR2027_Security_Privacy_GE3\
+Topic_Plans_by_Venue\1_ACL_2027\A04_Active_Laundering_Audits\paper\build\main.l
+og.
+pdflatex: major issue: So far, you have not checked for MiKTeX updates.

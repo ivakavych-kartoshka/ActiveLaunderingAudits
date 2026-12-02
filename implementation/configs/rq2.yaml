@@ -1,0 +1,8 @@
+# RQ2: how many canaries yield p < 0.01? Nested panels in the summary condition (Fig. rq2)
+base: default.yaml
+experiment: rq2
+runner: rq2
+rq2_conditions: [summary]
+arms:
+  - {name: filler, dose: "0"}
+  - {name: summary}

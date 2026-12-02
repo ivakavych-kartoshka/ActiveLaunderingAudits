@@ -1,0 +1,3055 @@
+      Under review as a conference paper at ICLR 2027
+
+
+
+
+000
+001
+      Uncovering the Tells: Efficient Black-Box
+002   Audits for LLM Data Contamination
+003
+004
+005    Anonymous authors
+006    Paper under double-blind review
+007
+008
+009                                            Abstract
+010
+011
+              Existing methods for assessing training data contamination in Large Lan-
+012
+              guage Models achieve high accuracy, but fundamentally rely on gray-box
+013           access, rendering them inapplicable to fully black-box environments. This
+014           limitation forces auditors to rely on full-sequence sampling or rigid heuris-
+015           tics, both of which incur prohibitive inference costs and struggle to iso-
+016           late the underlying memorization signal. To overcome this, we propose
+017           a generation-based black-box framework that infers context-induced infor-
+018           mation gain from targeted token discrepancies. We introduce a budget-
+019           constrained auditing regime, building on the empirical observation that the
+020           membership signal is highly sparse and concentrated in a few highly infor-
+021
+              mative tokens. We formalize this sparsity, showing why uniform sampling
+              needs many more samples than a policy that targets informative positions.
+022
+              Empirically, our approach achieves state-of-the-art black-box separation ac-
+023
+              curacy while needing about 3× fewer queries than uniform position sam-
+024           pling. Finally, we apply this methodology to closed frontier models, explor-
+025           ing its capacity and fundamental limits in surfacing potential training data
+026           overlaps on commercial APIs.
+027
+028
+
+      1   Introduction
+029
+030
+031
+032   Quantifying training data leakage in Large Language Models (LLMs) is critical for reliable
+033
+      model evaluation. As models increasingly saturate standard benchmarks (Center for AI
+      Safety et al., 2026; White et al., 2025), it remains unclear whether we measure true reasoning
+      capabilities or merely the regurgitation of contaminated training data (Sainz et al., 2023;
+034
+035
+      Magar & Schwartz, 2022; Yang et al., 2023; Xu et al., 2024a; Fu et al., 2025; Ravaut et al.,
+036   2025). Furthermore, with growing scrutiny over data licensing and copyright compliance,
+037   the ability to transparently audit commercial models for memorized content is no longer
+038   just an academic pursuit, but a legal and operational necessity (Henderson et al., 2023).
+039
+      Existing contamination detectors predominantly operate under a gray-box assumption, re-
+      quiring access to per-token log-probabilities (Carlini et al., 2021; Shi et al., 2024; Xie et al.,
+040
+041
+      2024; Maini et al., 2024; Zhang et al., 2025b; Zawalski et al., 2026). In reality, frontier models
+042   are served through APIs that expose little or no log-probability information (Casper et al.,
+043   2024; Carlini et al., 2024; Finlayson et al., 2024). To circumvent this, recent works have
+044   attempted black-box approaches (Golchin & Surdeanu, 2024; Deng et al., 2024; Duarte et al.,
+045   2024). However, these methods are fundamentally behavioral: they rely on rigid prompting
+046   heuristics, such as forced multiple-choice formatting (A/B/C/D) (Duarte et al., 2024; Deng
+047   et al., 2024) or instruction-heavy wrappers (Golchin & Surdeanu, 2024). These artificial
+048   constraints distort natural generation, obscuring the pre-training memorization signal they
+049   seek to detect.
+050   To overcome this without log-probabilities, we propose a practical black-box audit frame-
+051   work. Our approach infers the underlying context-induced information gain (Xie et al.,
+052   2024; Zawalski et al., 2026) by analyzing shifts in the model’s greedy outputs. Specifically,
+053   we measure the discrepancy between the unconditioned token generation and the generation
+      conditioned on a prefix from the evaluated dataset. By relying solely on the binary indicator
+
+
+                                                      1
+      Under review as a conference paper at ICLR 2027
+
+
+
+
+054
+055        (a) Which Tokens Get Queried                                       (b) Detection AUC vs. Query Budget
+                                                                        0.9                                 Gray-Box (CoDeC)
+056        Gray-Box                          Needs Logits
+057                                          …                          0.8
+                                                                                   LCS (Ours)
+
+
+
+
+                                                            Detection AUC
+058
+           Naive Black-Box            Queries Every Token                                                   3× Fewer
+                    ★ ★ ★                 ★ …                                                               Queries
+059                                                                     0.7
+060
+                                                                        0.6        Naive Black-Box
+061
+           LCS (Ours)         Targets Informative Tokens
+062                 ★ ★ ★                 ★ …                                                                  Prior Black-Box
+063                                                                     0.5
+                                                                              0         25           50             75      100
+064             ★ Informative Token          Queried                                         Queries per Document
+065
+066
+067
+068   Figure 1: (a) With the same query budget, naive sampling mostly hits uninformative to-
+069
+      kens, while LCS targets the informative ones. (b) Mean AUC vs. query budget on base
+      models: LCS matches the naive black-box audit with 3× fewer queries, far exceeds prior
+070
+      black-box methods, and approaches the gray-box CoDeC (Zawalski et al., 2026). Details in
+071
+      Sections 3–4.
+072
+073
+074
+075   of whether the target token is perfectly predicted, we construct a contamination score that
+076   captures parameter-level memorization.
+077   Furthermore, a critical barrier to deploying such token-level audits on commercial endpoints
+078   is the prohibitive cost of scanning full sequences. To address this, we formalize a budget-
+079   constrained auditing regime optimized for real-world scenarios. Consistent with broader ev-
+080   idence that naively aggregated membership signal in LLMs is weak and diffuse (Duan et al.,
+081   2024), we find that the membership signal is sparse: only about 10% of positions change
+082   their top-1 prediction under context, concentrated within a handful of highly informative
+083
+      token positions (cf. Shi et al., 2024; Zhang et al., 2025b), which we call “tells”. As illustrated
+      conceptually in Figure 1, a naive full-sequence scan not only incurs significant API costs,
+      but also aggregates uninformative noise, diluting the overall score. In contrast, targeting
+084
+085
+      these sparse anomalies amplifies the true contamination signal. By employing a targeted
+086   token selection policy that identifies sequence anomalies based on string-matching heuristics
+087   (Hirschberg, 1975), our method rapidly separates member and non-member datasets. This
+088   approach achieves state-of-the-art separation between seen and unseen data while reducing
+089   the required query budget several-fold.
+      In summary, our key contributions are:
+090
+091
+092
+093
+           • State-of-the-art black-box estimator and rigorous validation. As intro-
+             duced in Section 2, we propose a contamination metric based on discrete context-
+             induced information gain. We rigorously validate this framework across 19 open-
+094
+095
+             weights checkpoints in Section 4, demonstrating that our approach substantially
+096          outperforms existing generation-based black-box baselines and rivals gray-box al-
+097          ternatives such as zlib (Carlini et al., 2021) without requiring logit access.
+098
+099        • Statistical formulation of budget constraints. We formalize the sample com-
+100          plexity penalty induced by signal sparsity, demonstrating why uniform sequence
+101          auditing is cost-prohibitive. Through the hyperparameter ablation detailed in Sec-
+102          tion 3, we establish an auditing regime that saturates detection capability with a
+103          budget of just 16 tokens per sequence, drastically reducing API expenditure.
+104
+105        • Audits of commercial frontier APIs. To demonstrate the practical feasibility
+106          of independent audits, we deploy our budget-constrained method on production
+107          models in Section 5, with at most 3200 calls per evaluation. The results are mainly
+             exploratory - we discuss their validity, showing where they are not reliable.
+
+
+                                                            2
+      Under review as a conference paper at ICLR 2027
+
+
+
+
+108
+      2     Methodology
+109
+110
+111   We score the contamination of dataset D by its distributional similarity to model M’s
+112
+      training corpus. Under strict black-box constraints (Casper et al., 2024), we observe only
+      single sampled output tokens x̂t ∼ M(x<t ), without access to output probabilities.
+113
+114   Our approach relies on context-induced information gain. For a document x ∈ D, we prompt
+115   the model at position t twice, with and without prepended context C, and record whether
+116   the context changes the top-1 prediction. Gray-box methods like CoDeC (Zawalski et al.,
+117   2026) score samples via continuous log-probability shifts: ∆log (xt ) = log p(xt | C, x<t ) −
+118
+      log p(xt | x<t ). We instead use discrete indicator shifts δj ∈ {−1, 0, 1} over chosen positions
+      W ⊆ {1, . . . , T }:
+119
+120
+                                                                                                                             (1)
+                                        ∑︂                                                ∑︂
+121                  ∆bb (x, W) =          (1[x̂j = xj | C, x<j ] − 1[x̂j = xj | x<j ]) =    δj
+                                       j∈W
+                                           ⏞                   ⏟⏟                     ⏞ j∈W
+122                                                                    δj
+123
+124
+125   2.1   Uncovering the “Tells”
+126
+127
+      This discrete formulation exploits the property that models gain little from conditioning
+      on already-memorized data, whereas context sharply decreases entropy for unseen data
+128
+      (Zawalski et al., 2026) (Appendix A).
+129
+130   Crucially, this shift is mechanically coupled to unconditioned top-1 accuracy: a position can
+131   only be hurt (δj = −1) if initially correct, and helped (δj = 1) if initially incorrect. Our
+132   metric explicitly leverages this base-rate asymmetry. As Figure 2 illustrates, unseen docu-
+133
+      ments (bottom) have lower baseline accuracy, creating greater scope for in-context learning
+      (Brown et al., 2020) to correct initially incorrect predictions (green). Conversely, memorized
+134
+      documents (top) possess strong exact-match priors (Carlini et al., 2023); introducing context
+135
+      actively interferes with these priors (Xie et al., 2024; Zawalski et al., 2026), systematically
+136   triggering the large available pool of negative shifts (red) and capturing the memorization
+137   signal without log-probabilities.
+138
+139
+140   Seen Document: pile_uspto_backgrounds                            Context hurts: 2 helped (green), 11 hurt (red)
+141   With a semiconductor testing system (including so-called an IC tester, LSI tester, and so forth ;
+142   hereinafter referred to merely as a tester ), it is necessary to supply a device as a test subject
+143   {hereinafter referred to as a DUT ( Device Under Test)} with a voltage with high precision in
+144   order to inspect and test the D UT with good precision. Accordingly, a tester is provided with
+145   a power supply assembly capable of outputting a voltage with high precision. Determination on
+146   whether or not a DUT is acceptable has been made by taking measurements on
+147    . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+148
+      Unseen Document: patent_2025                                     Context helps: 10 helped (green), 1 hurt (red)
+149
+      1. Field of the Dis closure The present disclosure generally relates to an electronic device and
+150
+      a method of manufacturing an electronic device. 2. Description of the Related Art Antenna
+151
+      package(s) having antennas for signal (e.g., radio frequency (RF) signal) transmission and re-
+152
+      ception may include an antenna layer and an RF routing layer electrically connected thereto. In
+153
+154   some existing techniques for forming an electromagnetic interference (EMI) shielding layer on an
+155   antenna package, a tape (e.g., a thermally stable tape) may be utilized to protect the antenna
+156
+157   Figure 2: Positions where adding context (K = 3) flips the top-1 prediction (evaluated on
+158   Pythia-410M). Green highlights (δj = 1) indicate shifts toward the ground-truth token,
+      while red highlights (δj = −1) indicate shifts away. Crucially, for unseen text there are
+159
+160
+      significantly more tokens where the context helps (green), while for seen text the context
+161
+      predominantly hurts (red) by interfering with exact memorization.
+
+
+                                                                  3
+      Under review as a conference paper at ICLR 2027
+
+
+
+
+162
+      2.2   Budgeted Auditing and Linear Amplification
+163
+164   Auditing all T positions requires 2 · |D| · T queries, which is cost-prohibitive. We reduce
+165   this by evaluating a subset Dn ⊆ D (|Dn | = n) and limiting queries to W positions via a
+166   selection policy πt .
+167
+      Targeting the budget W exclusively on relevant tokens (δj ̸= 0) accelerates score convergence
+168   by T /Trel . We formalize this via Bernstein’s inequality (Boucheron et al., 2013). Let Trel
+169   denote the relevant token count, defining a sparsity ratio ρ = Trel /T . Estimating the
+170   conditional mean signal µ = E[δj | δj ̸= 0] (which determines the score S = (1 − µ)/2),
+171   uniformly sampling W tokens gives expected shift E[Yi ] = ρµ and variance Var(Yi ) ≤ ρ.
+      For an unbiased empirical mean µ̂naive = ρW        i=1 Yi , the deviation ϵ ∈ (0, 1) is bounded
+                                                    1
+                                                      ∑︁W
+172
+173   by:                               (︄⃓               ⃓      )︄
+174                                            W
+                                                                                  W ϵ2 ρ
+                                          ⃓ 1 ∑︂          ⃓                (︃               )︃
+               P (|µ̂naive − µ| ≥ ϵ) = P ⃓        Yi − ρµ⃓ ≥ ρϵ ≤ 2 exp −                          (2)
+                                          ⃓               ⃓
+175
+                                          ⃓W              ⃓                    2(1 + 2ϵ/3)
+176                                           i=1
+177
+      Conversely, if an ideal targeted policy strictly selects relevant tokens, the expected shift is
+178
+      E[Zi ] = µ. The empirical mean µ̂target = W       i=1 Zi bounds the error without the sparsity
+                                                    1
+                                                      ∑︁W
+179
+      penalty:
+180
+                                                                   W ϵ2
+                                                             (︃             )︃
+181                           P (|µ̂target − µ| ≥ ϵ) ≤ 2 exp −                                   (3)
+182
+                                                                2(1 + 2ϵ/3)
+183   To achieve identical statistical error bounds, the required budgets must satisfy Wnaive ρ =
+184   Wtarget . Substituting ρ = Trel /T , we arrive at the sample complexity:
+185
+                                                1            T
+186                                  Wnaive =     Wtarget =      Wtarget                          (4)
+187                                             ρ           Trel
+188
+      This rate is tight, since Var(µ̂naive ) = (1/ρ − µ2 )/W ≥ Var(µ̂target )/ρ.
+189
+190   Because the membership signal is sparse (Trel ≪ T ), blind full-sequence auditing is ineffi-
+191   cient: to match the variance of an Oracle that queries only informative positions, uniform
+192
+      sampling needs about 1/ρ times as many positions. This motivates targeted selection, i.e.,
+      spending the query budget on positions likely to be informative.
+193
+194
+195
+      2.3   Token and Context Selection Policies
+196   We compare policies π(x, W ) that select W positions of a document x:
+197
+198         • Uniform / Prefix / Suffix: Sample W positions uniformly (cf. Xu et al., 2024b),
+199           or select the first/last W positions. While Prefix often captures early shifts, Uniform
+200           and Suffix waste budget on uninformative positions (δj = 0), incurring the full
+201           O(1/ρ) sparsity penalty.
+202         • LCS (Ours): Select W tokens within the Longest Common Subsequence (LCS)
+203           (Hirschberg, 1975) between target x and context C. LCS offers two benefits over
+204           Uniform. First, a gain in density: a higher fraction of its selected positions have
+205           δj ̸= 0. Second, it targets different positions: LCS over-represents positions where
+206           the context helps (δj = +1), and the sign balance S of the shifts at these positions
+207
+              differs clearly between seen and unseen data. We further explain the details of this
+              heuristic and explore the traits in Appendix F.
+208
+209         • Oracle: Selects strictly known δj ̸= 0 positions (idealized reference).
+210
+211   Context Selection (πc ). We construct context C by ranking remaining documents in D
+212   via Jaccard similarity (Jaccard, 1912) to x, extracting τ = 100 tokens from the top K = 3
+213
+      matches (cf. Liu et al., 2022) (ablated in Appendix C.1).
+214
+215
+
+
+
+                                                      4
+      Under review as a conference paper at ICLR 2027
+
+
+
+
+216
+      3   Budget-Accuracy Trade-Off
+217
+218
+219   Experimental Setup. We evaluate the framework on 11 pre-trained off-the-shelf models
+220   (detailed in Section 4), relying strictly on base checkpoints to isolate pre-training mem-
+221
+      orization from fine-tuning variance. We compare the black-box heuristics (Prefix, Suffix,
+      Uniform, LCS) against the Oracle, an idealized reference rather than a practical policy,
+      since identifying δj ̸= 0 a priori requires querying every position.
+222
+223
+224
+225   Convergence of Token Selection Policies. Figure 3 is consistent with our theoretical
+226   framework. The Oracle policy rapidly achieves optimal separation, as predicted in Sec-
+227   tion 2.2: only ρ ≈ 0.1 of positions are relevant, implying a 1/ρ ≈ 9.5× budget reduction
+228   over Uniform, and we observe at least 8.8× at AUC 0.75. Among black-box heuristics, Uni-
+229   form and Suffix converge slowest, indicating later tokens yield minimal information gain.
+230
+      Conversely, Prefix captures relevant positions faster due to higher marginal entropy of early
+      tokens (Olsson et al., 2022). Crucially, LCS is the most sample-efficient heuristic, satu-
+231
+      rating detection at W ≤ 30 and is close to the Oracle. Naive policies catch up only at
+232
+      near-exhaustive budgets (W ≥ 100), which negate the premise of a budgeted audit.
+233
+234
+235             0.80
+                                                                           0.80
+236             0.75
+237                                                                        0.75
+                0.70
+238                                                                        0.70
+          AUC
+
+
+
+
+                                                                     AUC
+
+
+
+
+                0.65
+239                                                                        0.65
+240             0.60
+                                                                           0.60
+241             0.55                        PREFIX          LCS            0.55                                                PREFIX           LCS
+242                                         SUFFIX          ORACLE                                                             SUFFIX           ORACLE
+                0.50                        UNIFORM                        0.50                                                UNIFORM
+243                    0   50   100   150   200       250      300                 0         50      100          150          200       250       300
+244                                    W                                                                           W
+245
+246   Figure 3: Cost-effectiveness of token selection policies across 15 models (11 pre-trained base
+247   models on the left and 4 post-trained Pythia (Biderman et al., 2023) checkpoints on the
+248   right). Pre-trained (left) and post-trained (right) results show mean document-level AUC
+249   per budget. LCS demonstrates superior sample efficiency, reaching the level close to the
+250
+      Oracle at W ≤ 30.
+251
+252
+253   Hyperparameter Ablation. To optimize                                             100   0.72   0.74   0.75         0.73      0.72   0.71     0.71
+254   large-scale API audits, we grid-search over the
+255   number of context documents K and the to-                                         64   0.72   0.74   0.75         0.73      0.72   0.71     0.71
+
+
+256   ken budget W . Figure 4 maps the mean AUC                                         32   0.71   0.74   0.74         0.73      0.72   0.70     0.71
+
+257   across the 7 ablation models. Performance ex-                                                                                                      0.70
+
+258   hibits a steep initial gain that plateaus rapidly.                                16   0.72   0.74   0.74         0.72      0.71   0.70     0.71
+
+
+      Utilizing K = 3 documents and a strictly con-                                                                                                      0.65
+                                                                                  W
+
+
+
+
+259                                                                                      8   0.71   0.72   0.72         0.70      0.69   0.68     0.68
+
+
+260   strained budget of W = 16 tokens achieves an                                                                                                       0.60
+
+261
+      AUC of 0.74. Expanding to K = 5 docu-                                              4   0.68   0.68   0.68         0.66      0.65   0.64     0.64
+
+
+      ments and W ∈ {64, 100} tokens yields only a                                       2   0.63   0.62   0.62         0.61      0.61   0.60     0.60
+
+      marginal improvement to 0.75. Consistent with
+262
+263
+      Appendix C.1, the signal depends far more on                                       1   0.57   0.56   0.56         0.56      0.56   0.55     0.55
+
+264   which context documents are selected than on                                            1      3      5            8        12      16      19
+
+      how many, so K acts primarily as a cost param-
+                                                                                                                         K
+265
+266   eter. We therefore adopt K = 3 and W = 16
+267   as a cost-effective configuration. This plateau is                          Figure 4: Hyperparameter ablation grid
+268   consistent with the sparsity motivation of Sec-                             across 7 off-the-shelf models, displaying
+269   tion 2.2: for LCS-selected positions, beyond 16                             the document-level AUC given varying
+      tokens the additional positions add little.                                 token budgets (W ) and document counts
+                                                                                  (K).
+
+                                                                     5
+      Under review as a conference paper at ICLR 2027
+
+
+
+
+270
+      4                      Auditing Public Models
+271
+272
+273   Comparison with black-box methods. Fol-
+274
+      lowing the protocol of Zawalski et al. (2026), we evaluate on 11 open-weights base check-
+      points with known training data (Black et al., 2021; Biderman et al., 2023; Peng et al., 2023;
+      Groeneveld et al., 2024), spanning the Pile (Gao et al., 2020) and Dolma (Soldaini et al.,
+275
+276
+      2024) families. Our unseen dataset pools strictly post-date each family’s pre-training cutoff
+277   (Appendix B); since temporal splits can introduce distribution shifts unrelated to member-
+278   ship (Duan et al., 2024; Das et al., 2025; Meeus et al., 2025), we discuss this limitation in
+279   Section 6 and investigate it in Appendix C.8.
+280
+      We compare LCS against generation-based black-box baselines: verbatim extraction (Carlini
+      et al., 2021; 2023), SA-MIA (Kaneko et al., 2024), and SimMIA (Yi & Li, 2026), the latter
+281
+282
+      two under their original configurations. Since the original extraction attack requires log-
+283   probabilities, we use a graded black-box variant of the protocol of Carlini et al. (2023):
+284   from a 50-token prefix, we greedily decode 50 tokens and score the normalized length of
+285   their longest prefix matching the ground truth. We audit 100 documents per dataset with
+286   W = 16 and K = 3 (Section 3).
+287
+288
+289                                                   seen                         unseen
+290                                    LCS (Ours)                                           Carlini
+                            1.0                                                   1.0
+      Contamination score
+
+
+
+
+291
+                            0.8                                                   0.8
+                                                             Extraction score
+
+
+292
+293                         0.6                                                   0.6
+294                         0.4                                                   0.4
+295
+                            0.2                                                   0.2
+296
+297
+                            0.0                                                   0.0
+                                        SA-MIA                                              SimMIA
+298                         1.0                                                 −0.96
+299                         0.8                                                 −0.97
+                                                             SimMIA score
+      SaMIA score
+
+
+
+
+300
+                            0.6                                                 −0.98
+301                                                                             −0.99
+302                         0.4
+                                                                                −1.00
+303                         0.2                                                 −1.01
+304                         0.0                                                 −1.02
+305
+       GP KV- m
+       GP Neo 3b
+              e B
+      GP ythi .7B
+           eo 2b
+           th i m
+
+        RW a 41 b
+           KV 0m
+           OL 14b
+           OL o 7B
+                     1B
+
+                    ive
+
+
+
+
+                                                                      GP KV- m
+                                                                      GP Neo 3b
+                                                                             e B
+                                                                     GP ythi .7B
+                                                                          eo 2b
+                                                                          t m
+
+                                                                       RW a 41 b
+                                                                          KV 0m
+                                                                          OL 14b
+                                                                          OL o 7B
+                                                                                    1B
+
+                                                                                   ive
+          th i .4
+
+
+
+
+                                                                         th i .4
+         T-N 1.3
+
+
+
+
+                                                                        T-N 1.3
+         RW 430
+
+
+
+
+         Py 125
+
+
+
+
+                                                                        RW 430
+
+
+
+
+                                                                        Py 125
+        T-N a 1
+
+
+
+
+                                                                       T-N a 1
+                lat
+
+
+
+
+                                                                               lat
+         T- 4
+
+
+
+
+        Py a 1
+
+
+
+
+                                                                        T- 4
+
+
+
+
+                                                                       Py hia 1
+          P o2
+
+
+
+
+               Mo
+
+
+
+
+                                                                         P o2
+
+
+
+
+                                                                              Mo
+
+
+
+
+306
+               -4
+
+
+
+
+                                                                              -4
+               M
+
+
+
+
+                                                                              M
+            mu
+
+
+
+
+                                                                           mu
+            -4
+
+
+
+
+                                                                           -4
+         KV
+
+
+
+
+                                                                        KV
+         Cu
+
+
+
+
+                                                                        Cu
+
+
+
+
+307
+      RW
+
+
+
+
+                                                                     RW
+
+
+
+
+308
+
+      Figure 5: Contamination scores across 11 base checkpoints. Red and blue denote seen
+309
+310
+      and unseen corpora, respectively. Box plots show quartiles and 5–95% whiskers with dots
+311   as individual corpora. The 2x2 grid compares our approach against standard black-box
+312   baselines. Top-left: Our LCS method achieves clear separation between seen and unseen
+313   data (mean dataset-level AUC 0.95). Remaining panels: SA-MIA is near chance (0.56),
+314   Carlini (0.73) and SimMIA (0.67) separate the datasets only partially.
+315
+
+      As detailed in Table 1 and Figure 5, LCS vastly outperforms all baselines (mean dataset-
+316
+317
+      level AUC 0.952 vs. 0.562-0.732). Standard IID splits (e.g., train vs. validation) are
+318   ill-suited for corpus-level contamination, as members and non-members share substantial
+319   n-gram overlap, blurring generalization and memorization (Duan et al., 2024). Against
+320   domain-related, temporally separated controls, separation is striking at the document level:
+321   pile_stackexchange vs. gsm8k_2021 (Cobbe et al., 2021) (AUC 0.930) and math500_2021
+322   (Hendrycks et al., 2021b; Lightman et al., 2024) (AUC 0.761), or pile_github vs.
+323   humaneval_2021 (Chen et al., 2021) (AUC 0.896). Mechanistically, domain shift alone
+      is difficult to reconcile with helpful semantic context actively hurting predictions on seen
+
+
+                                                               6
+      Under review as a conference paper at ICLR 2027
+
+
+
+
+324
+      datasets (δj = −1); this interference is instead consistent with the disruption of exact-match
+325   verbatim priors (Xie et al., 2024; Zawalski et al., 2026).
+326
+327   Conversely, SA-MIA collapses to
+328
+      near-chance performance (AUC ≈ Table 1: Black-box baseline comparison, per base
+      0.56), with seen and unseen distri- model. Dataset-level AUC separating each model’s
+329
+      butions overlapping almost com- seen corpora from its unseen ones (one score per
+330
+      pletely (Figure 5), while Car- dataset).
+331   lini’s attack (0.732) and SimMIA Model              Carlini SA-MIA SimMIA LCS (Ours)
+332   (0.674) improve moderately, but
+333   far below LCS (0.952). We at- GPT-Neo 125M 0.726               0.558     0.729 0.977
+                                          GPT-Neo 1.3B     0.776     0.596     0.801 0.964
+334   tribute this weakness to their re- GPT-Neo 2.7B      0.764     0.572     0.787 0.977
+335   liance on (near-)verbatim repro- Pythia 410M         0.798     0.582     0.860 0.968
+336   duction during free-running gen- Pythia 1.4B         0.779     0.601     0.882 0.968
+337   eration—an excessively high bar Pythia 12B           0.740     0.548     0.783 0.950
+      for single-epoch pre-training prose RWKV-4 430M      0.769     0.596     0.593 0.973
+                                                                                     0.959
+                                   These RWKV-4  3B        0.827     0.591     0.710
+338
+339
+      (Duan et al., 2024).                RWKV-4 14B       0.808     0.591     0.403 0.968
+      baselines only registered elevated OLMo 1B           0.528     0.472     0.526 0.859
+340
+      scores on templated, low-entropy OLMo 7B             0.542     0.472     0.346 0.910
+341
+      corpora (e.g., pile_github), con- Mean               0.732     0.562     0.674 0.952
+342   sistent with extraction being dom-
+343   inated by duplicated sequences (Kandpal et al., 2022; Carlini et al., 2023).
+344
+345
+      Unlike instance-level MIAs (Shokri et al., 2017),         Table 2: Comparison of our black-
+      which perform near chance on real pre-training data       box method (LCS) to competing
+346
+      due to near single-epoch training and fuzzy member-       gray-box methods requiring log-
+347
+      ship boundaries (Duan et al., 2024), dataset-level ap-    probabilities (dataset-level metrics).
+348   proaches aggregate weak per-instance signals (Maini
+                                                                Method        AUC      TPR@5%FPR
+349   et al., 2024; Puerto et al., 2025; Zawalski et al.,
+350   2026). Our approach extends this idea to strictly         Loss          0.585        0.120
+351   black-box settings by aggregating targeted, context-      Min-K%        0.599        0.134
+352   induced prediction shifts across an entire corpus,        zlib          0.759        0.147
+      without requiring unprompted verbatim reproduc-           CoDeC         0.961        0.698
+353
+                                                                LCS (Ours)    0.952        0.893
+354   tion.
+355   Comparison with gray-box methods. Despite                 Table 3: Dataset-level detection
+356   the query constraint (W = 16), our black-box LCS          performance on post-trained check-
+357   policy (dataset-level AUC 0.952; Table 2) outper-         points. The contamination signal is
+358   forms Loss (Yeom et al., 2018) (0.585), Min-K%            preserved across post-training.
+359   (Shi et al., 2024) (0.599) and zlib (Carlini et al.,
+                                                                Model          AUC TPR@5%FPR
+360   2021) (0.759), and is on par with the gray-box
+      CoDeC (Zawalski et al., 2026) (0.961), with a higher      Pythia 410M    0.968       0.846
+361
+      TPR@5%FPR (0.893 vs.           0.698). Uncalibrated         + SFT        0.968       0.923
+362
+      likelihood scores such as Loss and Min-K% conflate          + DPO        0.968       0.923
+363
+      memorization with the intrinsic predictability of text,   Pythia 1.4B    0.968       0.923
+364
+      which zlib partially corrects by normalizing against        + SFT        0.968       0.923
+365   compression entropy (Carlini et al., 2021); our met-        + DPO        0.968       0.923
+366   ric may play an analogous calibrating role, as each       RWKV-4 3B      0.959       0.846
+367   position is compared against its own unconditioned         + SFT         0.964       0.923
+368   prediction.
+                                                                RWKV-4 14B 0.968           0.923
+369
+      Audit of post-trained models. We evaluate                 + SFT         0.982      0.923
+370
+      aligned checkpoints (Peng et al., 2023; Groeneveld OLMo 7B              0.910      0.833
+371   et al., 2024) to test whether post-training obscures      + SFT         0.859      0.833
+372   the membership signal (Table 3). While SFT and            + Instruct 0.859         0.833
+373   DPO (Ouyang et al., 2022; Rafailov et al., 2023) sup-
+374   press unprompted regurgitation (Nasr et al., 2025), our ground-truth prefixes avoid free-
+375   running rollouts altogether. Dataset-level AUC is unchanged or higher after post-training
+376   for all models except OLMo 7B (0.910 to 0.859 after SFT), suggesting that post-training
+377   largely does not erase the pre-training membership signal (Nasr et al., 2025; Lin et al., 2024;
+      Qi et al., 2025).
+
+
+                                                     7
+      Under review as a conference paper at ICLR 2027
+
+
+
+
+378
+      5   Auditing Frontier Models
+379
+380
+381
+      To demonstrate the practical feasibility of our framework, we deploy it against frontier mod-
+382
+      els via public inference APIs under strict black-box constraints. Lacking public ground truth
+383   for the training mixtures of these commercial systems, this audit serves as an exploratory
+384   proof-of-concept rather than a definitive claim of contamination (Zhang et al., 2025a). To
+385   query near-deterministic next-token predictions, we dispatch requests at temperature 0 (0.6
+386   for Kimi-k2.6, due to provider constraints), allocate token positions via LCS, and exclusively
+387   use endpoints supporting assistant prefill to isolate the memorization signal from instruction
+388   bias. Prefill preserves plain continuation: the target token is the top-1 prediction at 72.6%
+389   of positions with prefill versus 74.1% without any template (Appendix C.4), so the API
+390   audits probe the same next-token behavior as our open-weights experiments.
+391   We evaluate Kimi-k2.6 (Kimi Team, 2026; Moonshot AI, 2026), DeepSeek-V3 (DeepSeek-AI,
+392   2025), DeepSeek-V4-Pro (DeepSeek-AI, 2026), Claude Sonnet 4.5 (Anthropic, 2025b), and
+393   Claude Opus 4.5 (Anthropic, 2025a). Allocating a budget of K = 3 context documents and
+394   W = 16 tokens for n = 100 sequences yields a highly efficient upper bound of B ≤ 3,200
+395   API calls per evaluation. A detailed breakdown is provided in Appendix B.3.
+396
+397
+398                                                                                                                    1.0
+                              0.21 0.49 0.43 0.54 0.49 0.42 0.24 0.16 0.18 0.20 0.30 0.46
+                   Kimi K2.6 139/38
+399                                 95/91 140/106 110/129 90/87 70/51 29/9 200/37 356/78 232/57 33/14 80/68
+
+
+
+
+                                                                                                                         Contamination score
+                                                                                                                       0.8
+400                         0.25 0.51 0.38 0.44 0.42 0.40 0.49 0.27 0.22 0.39 0.52 0.48
+               DeepSeek V3 258/84
+401                               219/229 148/91 182/145 137/101 219/147 129/123 256/95 421/116 286/181 51/55 101/95
+                                                                                                                       0.6
+402                          0.34 0.60 0.45 0.60 0.58 0.52 0.38 0.49 0.32 0.57 0.50 0.48
+            DeepSeek V4 Pro 248/129 137/202 127/103 173/260 89/122 158/174 374/226 265/259 76/36 113/152 29/29 61/57
+403                                                                                                                    0.4
+404
+           Claude Sonnet 4.5 0.00 0.42 1.00 0.40 0.11 0.33 0.81 0.01 0.33
+                             28/0 47/34 0/3 92/62 116/15 4/2 9/38 105/1 2/1
+                                                                                                 N/A
+                                                                                                  0/0
+                                                                                                        N/A
+                                                                                                         0/0
+                                                                                                               0.20
+                                                                                                                8/2
+                                                                                                                       0.2
+405         Claude Opus 4.5 0.00
+                             8/0
+                                  0.38 0.73 0.95 0.86 1.00 0.08 0.16 0.33 N/A N/A 0.00
+                                   8/5    3/8  1/19 3/19 0/3 11/1 79/15 2/1   0/0 0/0 9/0
+406                                                                                                                    0.0
+                              LU Law ath d C. dia 500 val          8K val ond 026 026
+407                        MM Free M M bMe ikipe TH- anE GSM IFE iam E 2 dit 2
+408                                   D      u
+                             Pile Pile Pile P Pile
+                                                   W  MA Hum             QA
+                                                                            D AIM ed
+                                                                                  R
+409                                                                    GP
+410
+      Figure 6: Contamination scores (S) for frontier models evaluated via public APIs. Recent
+411   datasets (aime2026, reddit_2026) act as internal negative controls to account for varying
+412   base capabilities. Below each score we present counts of positive / negative flips.
+413
+414
+415
+416   As base capabilities and alignment strictness vary across models, we replace a universal
+417
+      threshold with a per-model baseline built from post-2025 datasets. These controls are
+      smaller (e.g., n = 25 for aime2026), so the baseline exhibits higher variance. Moreover,
+      since the training cutoffs of the most recent models (Kimi-k2.6, DeepSeek-V4-Pro) are not
+418
+419
+      publicly specified, we cannot rule out partial exposure to these controls, which would bias
+420   their baselines upward and make our estimates conservative.
+421
+422   Figure 6 reveals the difficulty of auditing frontier models. For Claude Opus 4.5 and Son-
+423
+      net 4.5 the audit is not reliable (despite using assistant prefill, 93% of no-context replies
+      are in assistant voice and the target token appears at ≈ 1% of positions, see: Appendix
+      D.2). Kimi-k2.6 (which we could only query at non-zero temperature) and both DeepSeek
+424
+425
+      models do not separate clearly, with expected positives staying close to their 2026 controls.
+426   MMLU (Hendrycks et al., 2021a) scores at or below the controls on all five models. We
+427   attribute the weak signal on saturated text to the base-rate mechanics of Section 2.1. As
+428   frontier models approach near-perfect unconditioned accuracy on ubiquitous prose or struc-
+429   tured benchmarks such as MMLU (cf. Carlini et al., 2023), the pool of context-induced flips
+430   (δj ̸= 0) shrinks, and the score of such a dataset rests on few relevant positions. Argmax-
+431   based audits therefore lose sensitivity as model capabilities saturate, motivating dynamic
+      difficulty scaling in future audits (Zhu et al., 2024; White et al., 2025).
+
+
+                                                                      8
+      Under review as a conference paper at ICLR 2027
+
+
+
+
+432
+      6   Discussion
+433
+434
+      Observing only discrete output changes under small query budgets suffices to rival several
+435   full-access methods, lowering the barrier to third-party verification of copyright compliance
+436   and benchmark integrity on commercial APIs (Henderson et al., 2023; Sainz et al., 2023).
+437   However, black-box evidence alone cannot prove that specific data was used in training
+438   (Casper et al., 2024; Zhang et al., 2025a).
+439
+440   Limitations and Future Work. Our framework faces four main constraints. First, it
+441   relies on assistant prefill, which some providers have already withdrawn for newer models,
+442   motivating adaptations to strictly conversational APIs. Second, deliberate provider obfus-
+443   cation (e.g., output perturbations) could disrupt the metric (Carlini et al., 2024). Third, our
+444
+      negative controls rely on temporally separated corpora, which may introduce distribution
+      shifts unrelated to membership (Duan et al., 2024; Das et al., 2025; Meeus et al., 2025).
+445
+      Finally, the score depends on baseline accuracy: on low-entropy text, or as frontier models
+446
+      grow more capable, unprompted predictions align closer with ground truth, compressing the
+447   membership signal (cf. Carlini et al., 2023). Future research should explore dynamic diffi-
+448   culty scaling (Zhu et al., 2024; White et al., 2025), e.g., targeting complex or low-frequency
+449   text regions (cf. Shi et al., 2024; Zhang et al., 2025b).
+450
+
+      7   Related Work
+451
+452
+453
+      In-Context Conditioning and Memorization. LLMs memorize training data (Tiru-
+454
+      mala et al., 2022; Carlini et al., 2023), while in-context copying mechanisms such as induction
+455   heads (Olsson et al., 2022) let the prompt override these memorized priors. Context-induced
+456   shifts can thus quantify contamination (Xie et al., 2024; Zawalski et al., 2026; Yi & Li, 2026);
+457   we formalize this as information gain (Appendix A) and show that a discrete indicator re-
+458   tains most of this signal.
+459
+460   Gray-Box Data Contamination. Gray-box detectors score model likelihoods (Yeom
+461   et al., 2018) with zlib normalization (Carlini et al., 2021), focus on low-probability tail
+462   tokens (Shi et al., 2024; Zhang et al., 2025b), or calibrate via perturbations (Mattern et al.,
+463   2023; Mitchell et al., 2023), token frequencies (Zhang et al., 2024), or conditional prefixes
+464   (Xie et al., 2024). Others test benchmark-order exchangeability (Oren et al., 2024), learn
+465
+      detectors over output distributions (Bar-Shalom et al., 2026), or aggregate instance scores
+      into dataset-level tests (Maini et al., 2024; Puerto et al., 2025). All require log-probabilities,
+      which major providers increasingly restrict or disable (Carlini et al., 2024; Finlayson et al.,
+466
+467
+      2024).
+468
+469   Black-Box Contamination Detection. For sampling-only APIs (Casper et al., 2024),
+470   instruction-dependent methods force structured tasks (Golchin & Surdeanu, 2024; Deng
+471   et al., 2024; Duarte et al., 2024), conflating instruction failure with non-memorization.
+472   Generation-based alternatives rely on verbatim extraction (Carlini et al., 2021; Nasr et al.,
+473   2025), n-gram prediction accuracy (Xu et al., 2024b), output-distribution peakedness (Dong
+474   et al., 2024), or pseudo-likelihoods (Kaneko et al., 2024; Yi & Li, 2026). These require either
+475   repeated free-running generations, prone to error propagation (Bengio et al., 2015), or un-
+476   targeted position sampling, incurring high query costs. We instead combine targeted token
+477
+      selection with teacher forcing (Williams & Zipser, 1989) to isolate informative “tells.”
+478
+479   8   Conclusion
+480
+481   In this work, we bridge the gap between gray-box contamination metrics and restrictive
+482   commercial APIs. By targeting the sparse membership signal with heuristics like LCS,
+483   we drastically reduce query budgets relative to full-sequence black-box audits, while our
+484   contamination score rivals several full-access methods. This provides a practical foundation
+485
+      for rigorous, independent audits of models in the wild.
+
+
+
+                                                      9
+      Under review as a conference paper at ICLR 2027
+
+
+
+
+486
+      AI Use Statement
+487
+488   In this work, we used generative AI tools to draft sections of the paper, aid and polish
+489   the writing of the manuscript, and as a coding assistant to help implement and debug our
+490   experimental pipeline. We have not used generative AI tools to formulate the core scientific
+491   claims or to generate the empirical results presented in this study.
+492   We have reviewed all AI-assisted work. Specifically, all AI-generated code was systematically
+493   verified and tested for correctness by the authors to ensure accurate execution of the API
+494   evaluations and metric calculations. Additionally, all AI-drafted and polished text was
+495   rigorously reviewed, edited, and validated by the authors to guarantee scientific accuracy.
+496   We take responsibility for the final content of this work, including text, claims or artifacts
+497   produced with the aid of generative AI.
+498
+499   Ethics Statement
+500
+501
+      This research aims to promote transparency and accountability in Large Language Models
+      (LLMs) by enabling independent, budget-constrained audits for data contamination. While
+502
+      Membership Inference Attacks can raise data privacy concerns, our methodology is explicitly
+503
+      designed for corpus-level detection rather than instance-level extraction. Crucially, the
+504   framework requires the auditor to already possess the target document to construct the
+505   conditional prefix, meaning it cannot be used by malicious actors to blindly extract novel
+506   Personal Identifiable Information (PII) or sensitive intellectual property.
+507
+      Additionally, all evaluations on commercial models were conducted via public APIs in strict
+508
+      compliance with standard usage terms. Through mathematical optimization, our approach
+509
+      drastically minimizes the compute overhead and energy consumption typically associated
+510   with generation-based audits, ensuring that large-scale transparency research can be per-
+511   formed sustainably.
+512
+513   Reproducibility Statement
+514
+515   To ensure full reproducibility of our results, we have made the complete
+516   source     code    publicly   available     at    https://anonymous.4open.science/r/
+517   blackbox-contamination-detector-C4CD/README.md.           This repository includes the
+518   reference implementation of our black-box estimator as well as a standalone tool for
+519
+      conducting custom dataset audits. All experimental setups, including data partitioning,
+      model checkpoints, and LoRA fine-tuning hyperparameters, are exhaustively documented
+520
+      in Appendix B and C.3. Finally, the exact prompt structures and provider-specific
+521
+      configurations necessary to replicate the frontier model API evaluations are outlined in
+522   Appendix B.3.
+523
+524
+525
+526
+527
+528
+529
+530
+531
+532
+533
+534
+535
+536
+537
+538
+539
+
+
+
+                                                   10
+      Under review as a conference paper at ICLR 2027
+
+
+
+
+540
+      References
+541
+542   Anthropic. System card: Claude opus 4.5.     https://www-cdn.anthropic.com/
+543    bf10f64990cfda0ba858290be7b8cc6317685f47.pdf, 2025a.
+544
+      Anthropic. System card: Claude sonnet 4.5.   https://www-cdn.anthropic.com/
+545    963373e433e489a87a10c823c52a0a013e9172dd/Claude%20Sonnet%204.5%20System%
+546    20Card.pdf, 2025b.
+547
+548   Yuntao Bai, Andy Jones, Kamal Ndousse, Amanda Askell, Anna Chen, Nova DasSarma,
+549     Dawn Drain, Stanislav Fort, Deep Ganguli, Tom Henighan, Nicholas Joseph, Saurav
+550
+        Kadavath, Jackson Kernion, Tom Conerly, Sheer El-Showk, Nelson Elhage, Zac Hatfield-
+        Dodds, Danny Hernandez, Tristan Hume, Scott Johnston, Shauna Kravec, Liane Lovitt,
+        Neel Nanda, Catherine Olsson, Dario Amodei, Tom Brown, Jack Clark, Sam McCandlish,
+551
+552
+        Chris Olah, Ben Mann, and Jared Kaplan. Training a helpful and harmless assistant with
+553     reinforcement learning from human feedback, 2022. URL https://arxiv.org/abs/2204.
+554     05862.
+555
+556   Guy Bar-Shalom, Fabrizio Frasca, Derek Lim, Yoav Gelberg, Yftah Ziser, Ran El-Yaniv, Gal
+557    Chechik, and Haggai Maron. Beyond next token probabilities: learnable, fast detection
+558
+       of hallucinations and data contamination on llm output distributions. In Proceedings
+       of the AAAI Conference on Artificial Intelligence, AAAI’26/IAAI’26/EAAI’26. AAAI
+       Press, 2026. ISBN 978-1-57735-906-7. doi: 10.1609/aaai.v40i36.40254. URL https:
+559
+560
+       //doi.org/10.1609/aaai.v40i36.40254.
+561
+562   Samy Bengio, Oriol Vinyals, Navdeep Jaitly, and Noam Shazeer. Scheduled sampling for
+563     sequence prediction with recurrent neural networks. In C. Cortes, N. Lawrence, D. Lee,
+564     M. Sugiyama, and R. Garnett (eds.), Advances in Neural Information Processing Systems,
+565     volume 28. Curran Associates, Inc., 2015. URL https://proceedings.neurips.cc/
+566
+        paper_files/paper/2015/file/e995f98d56967d946471af29d7bf99f1-Paper.pdf.
+567   Stella Biderman, Hailey Schoelkopf, Quentin Gregory Anthony, Herbie Bradley, Kyle
+568     O’Brien, Eric Hallahan, Mohammad Aflah Khan, Shivanshu Purohit, Usvsn Sai
+569     Prashanth, Edward Raff, Aviya Skowron, Lintang Sutawika, and Oskar Van Der Wal.
+570     Pythia: A suite for analyzing large language models across training and scaling. In
+571     Andreas Krause, Emma Brunskill, Kyunghyun Cho, Barbara Engelhardt, Sivan Sabato,
+572     and Jonathan Scarlett (eds.), Proceedings of the 40th International Conference on Ma-
+573     chine Learning, volume 202 of Proceedings of Machine Learning Research, pp. 2397–2430.
+574
+        PMLR, 23–29 Jul 2023. URL https://proceedings.mlr.press/v202/biderman23a.
+        html.
+575
+576   Sid Black, Gao Leo, Phil Wang, Connor Leahy, and Stella Biderman. Gpt-neo: Large
+577     scale autoregressive language modeling with mesh-tensorflow, March 2021. URL https:
+578     //doi.org/10.5281/zenodo.5297715.
+579
+      S. Boucheron, G. Lugosi, and P. Massart. Concentration Inequalities: A Nonasymptotic
+        Theory of Independence. OUP Oxford, 2013. ISBN 9780199535255.
+580
+581
+582   Tom Brown, Benjamin Mann, Nick Ryder, Melanie Subbiah, Jared D Kaplan, Prafulla
+583     Dhariwal, Arvind Neelakantan, Pranav Shyam, Girish Sastry, Amanda Askell, Sandhini
+584     Agarwal, Ariel Herbert-Voss, Gretchen Krueger, Tom Henighan, Rewon Child, Aditya
+585     Ramesh, Daniel Ziegler, Jeffrey Wu, Clemens Winter, Chris Hesse, Mark Chen, Eric
+586     Sigler, Mateusz Litwin, Scott Gray, Benjamin Chess, Jack Clark, Christopher Berner,
+587
+        Sam McCandlish, Alec Radford, Ilya Sutskever, and Dario Amodei. Language models are
+        few-shot learners. In H. Larochelle, M. Ranzato, R. Hadsell, M.F. Balcan, and H. Lin
+        (eds.), Advances in Neural Information Processing Systems, volume 33, pp. 1877–1901.
+588
+589
+        Curran Associates, Inc., 2020. URL https://proceedings.neurips.cc/paper_files/
+590     paper/2020/file/1457c0d6bfcb4967418bfb8ac142f64a-Paper.pdf.
+591
+592   Nicholas Carlini, Florian Tramèr, Eric Wallace, Matthew Jagielski, Ariel Herbert-Voss,
+593     Katherine Lee, Adam Roberts, Tom Brown, Dawn Song, Úlfar Erlingsson, Alina Oprea,
+        and Colin Raffel. Extracting training data from large language models. In 30th USENIX
+
+
+                                                11
+      Under review as a conference paper at ICLR 2027
+
+
+
+
+594
+        Security Symposium (USENIX Security 21), pp. 2633–2650. USENIX Association, Au-
+595     gust 2021. ISBN 978-1-939133-24-3. URL https://www.usenix.org/conference/
+596     usenixsecurity21/presentation/carlini-extracting.
+597
+598   Nicholas Carlini, Daphne Ippolito, Matthew Jagielski, Katherine Lee, Florian Tramer, and
+599     Chiyuan Zhang. Quantifying memorization across neural language models. In The
+600     Eleventh International Conference on Learning Representations, 2023. URL https:
+601     //openreview.net/forum?id=TatRHT_1cK.
+602
+      Nicholas Carlini, Daniel Paleka, Krishnamurthy Dj Dvijotham, Thomas Steinke, Jonathan
+        Hayase, A. Feder Cooper, Katherine Lee, Matthew Jagielski, Milad Nasr, Arthur Conmy,
+603
+604
+        Eric Wallace, David Rolnick, and Florian Tramèr. Stealing part of a production language
+605     model. In Forty-first International Conference on Machine Learning, 2024. URL https:
+606     //openreview.net/forum?id=VE3yWXt3KB.
+607
+608   Stephen Casper, Carson Ezell, Charlotte Siegmann, Noam Kolt, Taylor Curtis, Ben-
+609     jamin Bucknall, Andreas Haupt, Kevin Wei, Jérémy Scheurer, Marius Hobbhahn, Lee
+610     Sharkey, Satyapriya Krishna, Marvin Hagen, Silas Alberti, Alan Chan, Qinyi Sun, Michael
+611     Gerovitch, David Bau, Max Tegmark, and Dylan Hadfield-Menell. Black-box access is in-
+612
+        sufficient for rigorous ai audits. In The 2024 ACM Conference on Fairness, Accountability,
+        and Transparency, pp. 2254–2272, 06 2024. doi: 10.1145/3630106.3659037.
+613
+614   Center for AI Safety, Scale AI, and HLE Contributors Consortium. A benchmark of expert-
+615     level academic questions to assess AI capabilities. Nature, 649:1139–1146, 2026. doi:
+616     10.1038/s41586-025-09962-4. URL https://arxiv.org/abs/2501.14249.
+617
+618   Mark Chen, Jerry Tworek, Heewoo Jun, Qiming Yuan, Henrique Ponde de Oliveira Pinto,
+619    Jared Kaplan, Harri Edwards, Yuri Burda, Nicholas Joseph, Greg Brockman, Alex Ray,
+620    Raul Puri, Gretchen Krueger, Michael Petrov, Heidy Khlaaf, Girish Sastry, Pamela
+621
+       Mishkin, Brooke Chan, Scott Gray, Nick Ryder, Mikhail Pavlov, Alethea Power, Lukasz
+       Kaiser, Mohammad Bavarian, Clemens Winter, Philippe Tillet, Felipe Petroski Such,
+622
+       Dave Cummings, Matthias Plappert, Fotios Chantzis, Elizabeth Barnes, Ariel Herbert-
+623
+       Voss, William Hebgen Guss, Alex Nichol, Alex Paino, Nikolas Tezak, Jie Tang, Igor
+624    Babuschkin, Suchir Balaji, Shantanu Jain, William Saunders, Christopher Hesse, An-
+625    drew N. Carr, Jan Leike, Josh Achiam, Vedant Misra, Evan Morikawa, Alec Radford,
+626    Matthew Knight, Miles Brundage, Mira Murati, Katie Mayer, Peter Welinder, Bob Mc-
+627    Grew, Dario Amodei, Sam McCandlish, Ilya Sutskever, and Wojciech Zaremba. Evaluat-
+628    ing large language models trained on code, 2021. URL https://arxiv.org/abs/2107.
+629    03374.
+630
+631
+      C. J. Clopper and E. S. Pearson. The use of confidence or fiducial limits illustrated in
+        the case of the binomial. Biometrika, 26(4):404–413, 12 1934. ISSN 0006-3444. doi:
+632
+        10.1093/biomet/26.4.404. URL https://doi.org/10.1093/biomet/26.4.404.
+633
+634   Karl Cobbe, Vineet Kosaraju, Mohammad Bavarian, Mark Chen, Heewoo Jun, Lukasz
+635    Kaiser, Matthias Plappert, Jerry Tworek, Jacob Hilton, Reiichiro Nakano, Christopher
+636    Hesse, and John Schulman. Training verifiers to solve math word problems, 2021. URL
+637    https://arxiv.org/abs/2110.14168.
+638
+639   Debeshee Das, Jie Zhang, and Florian Tramèr. Blind Baselines Beat Membership Inference
+640
+        Attacks for Foundation Models . In 2025 IEEE Security and Privacy Workshops (SPW),
+        pp. 118–125, Los Alamitos, CA, USA, May 2025. IEEE Computer Society. doi: 10.
+641
+        1109/SPW67851.2025.00016. URL https://doi.ieeecomputersociety.org/10.1109/
+642
+        SPW67851.2025.00016.
+643
+644   DeepSeek-AI. Deepseek-v3 technical report, 2025. URL https://arxiv.org/abs/2412.
+645     19437.
+646
+647   DeepSeek-AI. Deepseek-v4: Towards highly efficient million-token context intelligence, 2026.
+        URL https://arxiv.org/abs/2606.19348.
+
+
+                                                  12
+      Under review as a conference paper at ICLR 2027
+
+
+
+
+648
+      Chunyuan Deng, Yilun Zhao, Xiangru Tang, Mark Gerstein, and Arman Cohan. Investigat-
+649     ing data contamination in modern benchmarks for large language models. In Kevin Duh,
+650     Helena Gomez, and Steven Bethard (eds.), Proceedings of the 2024 Conference of the
+651     North American Chapter of the Association for Computational Linguistics: Human Lan-
+652     guage Technologies (Volume 1: Long Papers), pp. 8706–8719, Mexico City, Mexico, June
+653     2024. Association for Computational Linguistics. doi: 10.18653/v1/2024.naacl-long.482.
+654     URL https://aclanthology.org/2024.naacl-long.482/.
+655
+      Yihong Dong, Xue Jiang, Huanyu Liu, Zhi Jin, Bin Gu, Mengfei Yang, and Ge Li. Gen-
+656
+        eralization or memorization: Data contamination and trustworthy evaluation for large
+657
+        language models. In Lun-Wei Ku, Andre Martins, and Vivek Srikumar (eds.), Findings
+658     of the Association for Computational Linguistics: ACL 2024, pp. 12039–12050, Bangkok,
+659     Thailand, August 2024. Association for Computational Linguistics. doi: 10.18653/v1/
+660     2024.findings-acl.716. URL https://aclanthology.org/2024.findings-acl.716/.
+661
+662   Michael Duan, Anshuman Suri, Niloofar Mireshghallah, Sewon Min, Weijia Shi, Luke Zettle-
+663    moyer, Yulia Tsvetkov, Yejin Choi, David Evans, and Hannaneh Hajishirzi. Do member-
+664
+       ship inference attacks work on large language models? In First Conference on Language
+       Modeling, 2024. URL https://openreview.net/forum?id=av0D19pSkU.
+665
+666   André V. Duarte, Xuandong Zhao, Arlindo L. Oliveira, and Lei Li. De-cop: detecting copy-
+667    righted content in language models training data. In Proceedings of the 41st International
+668    Conference on Machine Learning, ICML’24. JMLR.org, 2024.
+669
+670   B. Efron. Bootstrap methods: Another look at the jackknife. The Annals of Statistics, 7(1):
+671     1–26, January 1979. doi: 10.1214/aos/1176344552. URL https://doi.org/10.1214/
+672
+        aos/1176344552.
+673   Ronen Eldan and Yuanzhi Li. Tinystories: How small can language models be and still
+674     speak coherent english?, 2023. URL https://arxiv.org/abs/2305.07759.
+675
+676   Matthew Finlayson, Xiang Ren, and Swabha Swayamdipta. Logits of API-protected LLMs
+677    leak proprietary information. In First Conference on Language Modeling, 2024. URL
+678    https://openreview.net/forum?id=oRcYFm8vyB.
+679
+      Yujuan Fu, Ozlem Uzuner, Meliha Yetisgen, and Fei Xia. Does data contamination detec-
+680     tion work (well) for LLMs? a survey and evaluation on detection assumptions. In Luis
+681     Chiruzzo, Alan Ritter, and Lu Wang (eds.), Findings of the Association for Computational
+682     Linguistics: NAACL 2025, pp. 5250–5271, Albuquerque, New Mexico, April 2025. Asso-
+683     ciation for Computational Linguistics. ISBN 979-8-89176-195-7. doi: 10.18653/v1/2025.
+684     findings-naacl.291. URL https://aclanthology.org/2025.findings-naacl.291/.
+685
+686
+      Leo Gao, Stella Biderman, Sid Black, Laurence Golding, Travis Hoppe, Charles Foster,
+        Jason Phang, Horace He, Anish Thite, Noa Nabeshima, Shawn Presser, and Connor
+        Leahy. The pile: An 800gb dataset of diverse text for language modeling, 2020. URL
+687
+688
+        https://arxiv.org/abs/2101.00027.
+689
+690   Shahriar Golchin and Mihai Surdeanu. Time travel in LLMs: Tracing data contamination
+691     in large language models. In The Twelfth International Conference on Learning Repre-
+692     sentations, 2024. URL https://openreview.net/forum?id=2Rwq6c3tvr.
+693
+      Dirk Groeneveld, Iz Beltagy, Evan Walsh, Akshita Bhagia, Rodney Kinney, Oyvind Tafjord,
+        Ananya Jha, Hamish Ivison, Ian Magnusson, Yizhong Wang, Shane Arora, David Atkin-
+694
+695
+        son, Russell Authur, Khyathi Chandu, Arman Cohan, Jennifer Dumas, Yanai Elazar,
+696     Yuling Gu, Jack Hessel, Tushar Khot, William Merrill, Jacob Morrison, Niklas Muen-
+697     nighoff, Aakanksha Naik, Crystal Nam, Matthew Peters, Valentina Pyatkin, Abhilasha
+698     Ravichander, Dustin Schwenk, Saurabh Shah, William Smith, Emma Strubell, Nishant
+699     Subramani, Mitchell Wortsman, Pradeep Dasigi, Nathan Lambert, Kyle Richardson, Luke
+700     Zettlemoyer, Jesse Dodge, Kyle Lo, Luca Soldaini, Noah Smith, and Hannaneh Hajishirzi.
+701     OLMo: Accelerating the science of language models. In Lun-Wei Ku, Andre Martins, and
+        Vivek Srikumar (eds.), Proceedings of the 62nd Annual Meeting of the Association for
+
+
+                                                  13
+      Under review as a conference paper at ICLR 2027
+
+
+
+
+702
+        Computational Linguistics (Volume 1: Long Papers), pp. 15789–15809, Bangkok, Thai-
+703     land, August 2024. Association for Computational Linguistics. doi: 10.18653/v1/2024.
+704     acl-long.841. URL https://aclanthology.org/2024.acl-long.841/.
+705
+706   Peter Henderson, Xuechen Li, Dan Jurafsky, Tatsunori Hashimoto, Mark A. Lemley, and
+707     Percy Liang. Foundation models and fair use. Journal of Machine Learning Research, 24
+708
+        (400):1–79, 2023. URL http://jmlr.org/papers/v24/23-0569.html.
+709   Dan Hendrycks, Collin Burns, Steven Basart, Andy Zou, Mantas Mazeika, Dawn Song, and
+710    Jacob Steinhardt. Measuring massive multitask language understanding. In International
+711    Conference on Learning Representations, 2021a. URL https://openreview.net/forum?
+712    id=d7KBjmI3GmQ.
+713
+      Dan Hendrycks, Collin Burns, Saurav Kadavath, Akul Arora, Steven Basart, Eric Tang,
+       Dawn Song, and Jacob Steinhardt. Measuring mathematical problem solving with the
+714
+715
+       MATH dataset. In Thirty-fifth Conference on Neural Information Processing Systems
+716    Datasets and Benchmarks Track (Round 2), 2021b. URL https://openreview.net/
+717    forum?id=7Bywt2mQsCe.
+718
+719   D. S. Hirschberg. A linear space algorithm for computing maximal common subsequences.
+720     Commun. ACM, 18(6):341–343, June 1975. ISSN 0001-0782. doi: 10.1145/360825.360861.
+721
+        URL https://doi.org/10.1145/360825.360861.
+722   Wassily Hoeffding. Probability inequalities for sums of bounded random variables. Journal
+723    of the American statistical association, 58(301):13–30, 1963.
+724
+725
+      Yupeng Hou, Jiacheng Li, Xiangjun Fu, Zhankui He, An Yan, Xiusi Chen, and Julian
+        McAuley. Bridging language and items for retrieval and recommendation: Benchmarking
+726
+        LLMs as semantic encoders. In Maria Liakata, Viviane P. Moreira, Jiajun Zhang, and
+727
+        David Jurgens (eds.), Proceedings of the 64th Annual Meeting of the Association for Com-
+728     putational Linguistics (Volume 1: Long Papers), pp. 3251–3265, San Diego, California,
+729     United States, July 2026. Association for Computational Linguistics. ISBN 979-8-89176-
+730     390-6. doi: 10.18653/v1/2026.acl-long.147. URL https://aclanthology.org/2026.
+731     acl-long.147/.
+732
+733
+      Edward J Hu, yelong shen, Phillip Wallis, Zeyuan Allen-Zhu, Yuanzhi Li, Shean Wang,
+        Lu Wang, and Weizhu Chen. LoRA: Low-rank adaptation of large language models. In
+        International Conference on Learning Representations, 2022. URL https://openreview.
+734
+735
+        net/forum?id=nZeVKeeFYf9.
+736
+737   Paul Jaccard. The distribution of the flora in the alpine zone. New Phytologist, 11(2):
+738     37–50, 1912. doi: https://doi.org/10.1111/j.1469-8137.1912.tb05611.x. URL https://
+739     nph.onlinelibrary.wiley.com/doi/abs/10.1111/j.1469-8137.1912.tb05611.x.
+740
+      Naman Jain, King Han, Alex Gu, Wen-Ding Li, Fanjia Yan, Tianjun Zhang, Sida Wang,
+741     Armando Solar-Lezama, Koushik Sen, and Ion Stoica. Livecodebench: Holistic and con-
+742     tamination free evaluation of large language models for code. In The Thirteenth Interna-
+743     tional Conference on Learning Representations, 2025. URL https://openreview.net/
+744     forum?id=chfJJYC3iL.
+745
+      Nikhil Kandpal, Eric Wallace, and Colin Raffel. Deduplicating training data mitigates
+746
+        privacy risks in language models, 2022. URL https://arxiv.org/abs/2202.06539.
+747
+748   Masahiro Kaneko, Youmi Ma, Yuki Wata, and Naoaki Okazaki. Sampling-based pseudo-
+749    likelihood for membership inference attacks, 2024. URL https://arxiv.org/abs/2404.
+750    11262.
+      Kimi Team. Kimi k2: Open agentic intelligence, 2026. URL https://arxiv.org/abs/
+751
+752
+        2507.20534.
+753
+754   Satyapriya Krishna, Kalpesh Krishna, Anhad Mohananey, Steven Schwarcz, Adam Stam-
+755     bler, Shyam Upadhyay, and Manaal Faruqui. Fact, fetch, and reason: A unified evaluation
+        of retrieval-augmented generation. In Luis Chiruzzo, Alan Ritter, and Lu Wang (eds.),
+
+
+                                                 14
+      Under review as a conference paper at ICLR 2027
+
+
+
+
+756
+        Proceedings of the 2025 Conference of the Nations of the Americas Chapter of the Asso-
+757     ciation for Computational Linguistics: Human Language Technologies (Volume 1: Long
+758     Papers), pp. 4745–4759, Albuquerque, New Mexico, April 2025. Association for Computa-
+759     tional Linguistics. ISBN 979-8-89176-189-6. doi: 10.18653/v1/2025.naacl-long.243. URL
+760     https://aclanthology.org/2025.naacl-long.243/.
+761
+762   Nathan Lambert, Valentina Pyatkin, Jacob Morrison, LJ Miranda, Bill Yuchen Lin, Khy-
+763     athi Chandu, Nouha Dziri, Sachin Kumar, Tom Zick, Yejin Choi, Noah A. Smith, and
+764     Hannaneh Hajishirzi. RewardBench: Evaluating reward models for language modeling. In
+765     Luis Chiruzzo, Alan Ritter, and Lu Wang (eds.), Findings of the Association for Computa-
+766
+        tional Linguistics: NAACL 2025, pp. 1755–1797, Albuquerque, New Mexico, April 2025.
+        Association for Computational Linguistics. ISBN 979-8-89176-195-7. doi: 10.18653/v1/
+        2025.findings-naacl.96. URL https://aclanthology.org/2025.findings-naacl.96/.
+767
+768
+769   Hunter Lightman, Vineet Kosaraju, Yuri Burda, Harrison Edwards, Bowen Baker, Teddy
+770    Lee, Jan Leike, John Schulman, Ilya Sutskever, and Karl Cobbe. Let’s verify step by
+771    step. In The Twelfth International Conference on Learning Representations, 2024. URL
+772    https://openreview.net/forum?id=v8L0pN6EOi.
+773
+774   Bill Yuchen Lin, Abhilasha Ravichander, Ximing Lu, Nouha Dziri, Melanie Sclar, Khyathi
+775     Chandu, Chandra Bhagavatula, and Yejin Choi. The unlocking spell on base LLMs:
+776     Rethinking alignment via in-context learning. In The Twelfth International Conference on
+777
+        Learning Representations, 2024. URL https://openreview.net/forum?id=wxJ0eXwwda.
+778
+      Jiachang Liu, Dinghan Shen, Yizhe Zhang, Bill Dolan, Lawrence Carin, and Weizhu
+        Chen. What makes good in-context examples for GPT-3? In Eneko Agirre, Mari-
+779
+780
+        anna Apidianaki, and Ivan Vulić (eds.), Proceedings of Deep Learning Inside Out (Dee-
+781     LIO 2022): The 3rd Workshop on Knowledge Extraction and Integration for Deep
+782     Learning Architectures, pp. 100–114, Dublin, Ireland and Online, May 2022. Associa-
+783     tion for Computational Linguistics. doi: 10.18653/v1/2022.deelio-1.10. URL https:
+784     //aclanthology.org/2022.deelio-1.10/.
+785
+786   Inbal Magar and Roy Schwartz. Data contamination: From memorization to exploita-
+787     tion. In Proceedings of the 60th Annual Meeting of the Association for Computa-
+788     tional Linguistics (Volume 2: Short Papers), Dublin, Ireland, May 2022. Associa-
+789
+        tion for Computational Linguistics. doi: 10.18653/v1/2022.acl-short.18. URL https:
+        //aclanthology.org/2022.acl-short.18/.
+790
+791
+      Pratyush Maini, Hengrui Jia, Nicolas Papernot, and Adam Dziedzic. Llm dataset infer-
+792     ence: Did you train on my dataset? In A. Globerson, L. Mackey, D. Belgrave, A. Fan,
+793     U. Paquet, J. Tomczak, and C. Zhang (eds.), Advances in Neural Information Pro-
+794     cessing Systems, volume 37, pp. 124069–124092. Curran Associates, Inc., 2024. doi:
+795     10.52202/079017-3941. URL https://proceedings.neurips.cc/paper_files/paper/
+796     2024/file/e01519b47118e2f51aa643151350c905-Paper-Conference.pdf.
+797
+798   Justus Mattern, Fatemehsadat Mireshghallah, Zhijing Jin, Bernhard Schölkopf, Mrinmaya
+799     Sachan, and Taylor Berg-Kirkpatrick. Membership inference attacks against language
+800
+        models via neighbourhood comparison. In Anna Rogers, Jordan Boyd-Graber, and Naoaki
+        Okazaki (eds.), Findings of the Association for Computational Linguistics: ACL 2023,
+801
+        pp. 11330–11343, Toronto, Canada, July 2023. Association for Computational Linguis-
+802
+        tics. doi: 10.18653/v1/2023.findings-acl.719. URL https://aclanthology.org/2023.
+803     findings-acl.719/.
+804
+805   Matthieu Meeus, Igor Shilov, Shubham Jain, Manuel Faysse, Marek Rei, and Yves-Alexandre
+806    de Montjoye. SoK: Membership Inference Attacks on LLMs are Rushing Nowhere (and
+807    How to Fix It) . In 2025 IEEE Conference on Secure and Trustworthy Machine Learning
+808    (SaTML), pp. 385–401, Los Alamitos, CA, USA, April 2025. IEEE Computer Society.
+809    doi: 10.1109/SaTML64287.2025.00028. URL https://doi.ieeecomputersociety.org/
+       10.1109/SaTML64287.2025.00028.
+
+
+                                                 15
+      Under review as a conference paper at ICLR 2027
+
+
+
+
+810
+      Eric Mitchell, Yoonho Lee, Alexander Khazatsky, Christopher D Manning, and Chelsea
+811     Finn. DetectGPT: Zero-shot machine-generated text detection using probability curva-
+812     ture. In Andreas Krause, Emma Brunskill, Kyunghyun Cho, Barbara Engelhardt, Sivan
+813     Sabato, and Jonathan Scarlett (eds.), Proceedings of the 40th International Conference
+814     on Machine Learning, volume 202 of Proceedings of Machine Learning Research, pp.
+815     24950–24962. PMLR, 23–29 Jul 2023. URL https://proceedings.mlr.press/v202/
+816     mitchell23a.html.
+      Moonshot AI. Kimi K2.6 tech blog: Advancing open-source coding. https://www.kimi.
+817
+818
+       com/blog/kimi-k2-6, 2026.
+819
+820   Milad Nasr, Javier Rando, Nicholas Carlini, Jonathan Hayase, Matthew Jagielski, A. Feder
+821    Cooper, Daphne Ippolito, Christopher A. Choquette-Choo, Florian Tramèr, and Kather-
+822    ine Lee. Scalable extraction of training data from aligned, production language models.
+823
+       In The Thirteenth International Conference on Learning Representations, 2025. URL
+       https://openreview.net/forum?id=vjel3nWP2a.
+824
+825   Catherine Olsson, Nelson Elhage, Neel Nanda, Nicholas Joseph, Nova DasSarma, Tom
+826     Henighan, Ben Mann, Amanda Askell, Yuntao Bai, Anna Chen, Tom Conerly, Dawn
+827     Drain, Deep Ganguli, Zac Hatfield-Dodds, Danny Hernandez, Scott Johnston, Andy
+828     Jones, Jackson Kernion, Liane Lovitt, Kamal Ndousse, Dario Amodei, Tom Brown, Jack
+829     Clark, Jared Kaplan, Sam McCandlish, and Chris Olah. In-context learning and induction
+830
+        heads, September 2022.
+831   Yonatan Oren, Nicole Meister, Niladri S. Chatterji, Faisal Ladhak, and Tatsunori
+832     Hashimoto. Proving test set contamination in black-box language models. In The
+833     Twelfth International Conference on Learning Representations, 2024. URL https:
+834     //openreview.net/forum?id=KS8mIvetg2.
+835
+      Long Ouyang, Jeffrey Wu, Xu Jiang, Diogo Almeida, Carroll Wainwright, Pamela Mishkin,
+836     Chong Zhang, Sandhini Agarwal, Katarina Slama, Alex Gray, John Schulman, Jacob
+837     Hilton, Fraser Kelton, Luke Miller, Maddie Simens, Amanda Askell, Peter Welinder, Paul
+838     Christiano, Jan Leike, and Ryan Lowe. Training language models to follow instructions
+839     with human feedback. In Alice H. Oh, Alekh Agarwal, Danielle Belgrave, and Kyunghyun
+840     Cho (eds.), Advances in Neural Information Processing Systems, 2022. URL https:
+841     //openreview.net/forum?id=TG8KACxEON.
+842
+      Alicia Parrish, Angelica Chen, Nikita Nangia, Vishakh Padmakumar, Jason Phang, Jana
+843     Thompson, Phu Mon Htut, and Samuel R. Bowman. BBQ: A hand-built bias bench-
+844     mark for question answering. In Smaranda Muresan, Preslav Nakov, and Aline Villav-
+845     icencio (eds.), Findings of the Association for Computational Linguistics: ACL 2022,
+846     pp. 2086–2105, Dublin, Ireland, May 2022. Association for Computational Linguis-
+847     tics. doi: 10.18653/v1/2022.findings-acl.165. URL https://aclanthology.org/2022.
+848     findings-acl.165/.
+      Bo Peng, Eric Alcaide, Quentin Anthony, Alon Albalak, Samuel Arcadinho, Stella Biderman,
+849
+850
+        Huanqi Cao, Xin Cheng, Michael Chung, Leon Derczynski, Xingjian Du, Matteo Grella,
+851     Kranthi Gv, Xuzheng He, Haowen Hou, Przemyslaw Kazienko, Jan Kocon, Jiaming Kong,
+852     Bartłomiej Koptyra, Hayden Lau, Jiaju Lin, Krishna Sri Ipsit Mantri, Ferdinand Mom,
+853     Atsushi Saito, Guangyu Song, Xiangru Tang, Johan Wind, Stanisław Woźniak, Zhenyuan
+854     Zhang, Qinghua Zhou, Jian Zhu, and Rui-Jie Zhu. RWKV: Reinventing RNNs for the
+855     transformer era. In Houda Bouamor, Juan Pino, and Kalika Bali (eds.), Findings of
+856     the Association for Computational Linguistics: EMNLP 2023, pp. 14048–14077, Singa-
+857     pore, December 2023. Association for Computational Linguistics. doi: 10.18653/v1/2023.
+858     findings-emnlp.936. URL https://aclanthology.org/2023.findings-emnlp.936/.
+859   Haritz Puerto, Martin Gubri, Sangdoo Yun, and Seong Joon Oh. Scaling up membership
+860     inference: When and how attacks succeed on large language models. In Luis Chiruzzo,
+861     Alan Ritter, and Lu Wang (eds.), Findings of the Association for Computational Lin-
+862     guistics: NAACL 2025, pp. 4165–4182, Albuquerque, New Mexico, April 2025. Associ-
+863     ation for Computational Linguistics. ISBN 979-8-89176-195-7. doi: 10.18653/v1/2025.
+        findings-naacl.234. URL https://aclanthology.org/2025.findings-naacl.234/.
+
+
+                                                16
+      Under review as a conference paper at ICLR 2027
+
+
+
+
+864
+      Xiangyu Qi, Ashwinee Panda, Kaifeng Lyu, Xiao Ma, Subhrajit Roy, Ahmad Beirami,
+865     Prateek Mittal, and Peter Henderson. Safety alignment should be made more than just a
+866     few tokens deep. In The Thirteenth International Conference on Learning Representations,
+867     2025. URL https://openreview.net/forum?id=6Mxhg9PtDE.
+868
+869   Rafael Rafailov, Archit Sharma, Eric Mitchell, Christopher D Manning, Stefano Ermon, and
+870
+        Chelsea Finn. Direct preference optimization: Your language model is secretly a reward
+        model. In Thirty-seventh Conference on Neural Information Processing Systems, 2023.
+871
+        URL https://openreview.net/forum?id=HPuSIXJaa9.
+872
+873   Mathieu Ravaut, Bosheng Ding, Fangkai Jiao, Hailin Chen, Xingxuan Li, Ruochen Zhao,
+874    Chengwei Qin, Caiming Xiong, and Shafiq Joty. A comprehensive survey of contamination
+875    detection methods in large language models. Transactions on Machine Learning Research,
+876    2025. ISSN 2835-8856. URL https://openreview.net/forum?id=SxNMjbtdFm.
+877
+      David Rein, Betty Li Hou, Asa Cooper Stickland, Jackson Petty, Richard Yuanzhe Pang,
+878     Julien Dirani, Julian Michael, and Samuel R. Bowman. GPQA: A graduate-level google-
+879     proof q&a benchmark. In First Conference on Language Modeling, 2024. URL https:
+880     //openreview.net/forum?id=Ti67584b98.
+881
+882   Oscar Sainz, Jon Campos, Iker García-Ferrero, Julen Etxaniz, Oier Lopez de Lacalle, and
+883
+        Eneko Agirre. NLP evaluation in trouble: On the need to measure LLM data con-
+        tamination for each benchmark. In Findings of the Association for Computational Lin-
+884
+        guistics: EMNLP 2023, Singapore, December 2023. Association for Computational Lin-
+885
+        guistics. doi: 10.18653/v1/2023.findings-emnlp.722. URL https://aclanthology.org/
+886     2023.findings-emnlp.722/.
+887
+888   John Schulman, Filip Wolski, Prafulla Dhariwal, Alec Radford, and Oleg Klimov. Proximal
+889     policy optimization algorithms, 2017. URL https://arxiv.org/abs/1707.06347.
+890
+      Weijia Shi, Anirudh Ajith, Mengzhou Xia, Yangsibo Huang, Daogao Liu, Terra Blevins,
+891    Danqi Chen, and Luke Zettlemoyer. Detecting pretraining data from large language
+892    models. In The Twelfth International Conference on Learning Representations, 2024.
+893    URL https://openreview.net/forum?id=zWqr3MQuNs.
+894
+895   Reza Shokri, Marco Stronati, Congzheng Song, and Vitaly Shmatikov. Membership Infer-
+896
+        ence Attacks Against Machine Learning Models . In 2017 IEEE Symposium on Security
+        and Privacy (SP), pp. 3–18, Los Alamitos, CA, USA, May 2017. IEEE Computer Society.
+        doi: 10.1109/SP.2017.41. URL https://doi.ieeecomputersociety.org/10.1109/SP.
+897
+898
+        2017.41.
+899
+900   Luca Soldaini, Rodney Kinney, Akshita Bhagia, Dustin Schwenk, David Atkinson, Rus-
+901     sell Authur, Ben Bogin, Khyathi Chandu, Jennifer Dumas, Yanai Elazar, Valentin Hof-
+902     mann, Ananya Jha, Sachin Kumar, Li Lucy, Xinxi Lyu, Nathan Lambert, Ian Magnusson,
+903     Jacob Morrison, Niklas Muennighoff, Aakanksha Naik, Crystal Nam, Matthew Peters,
+904
+        Abhilasha Ravichander, Kyle Richardson, Zejiang Shen, Emma Strubell, Nishant Subra-
+        mani, Oyvind Tafjord, Evan Walsh, Luke Zettlemoyer, Noah Smith, Hannaneh Hajishirzi,
+        Iz Beltagy, Dirk Groeneveld, Jesse Dodge, and Kyle Lo. Dolma: an open corpus of three
+905
+906
+        trillion tokens for language model pretraining research. In Lun-Wei Ku, Andre Martins,
+907     and Vivek Srikumar (eds.), Proceedings of the 62nd Annual Meeting of the Association for
+908     Computational Linguistics (Volume 1: Long Papers), pp. 15725–15788, Bangkok, Thai-
+909     land, August 2024. Association for Computational Linguistics. doi: 10.18653/v1/2024.
+910     acl-long.840. URL https://aclanthology.org/2024.acl-long.840/.
+911
+912
+      Kushal Tirumala, Aram H. Markosyan, Luke Zettlemoyer, and Armen Aghajanyan. Memo-
+       rization without overfitting: Analyzing the training dynamics of large language models. In
+       Alice H. Oh, Alekh Agarwal, Danielle Belgrave, and Kyunghyun Cho (eds.), Advances in
+913
+914
+       Neural Information Processing Systems, 2022. URL https://openreview.net/forum?
+915    id=u3vEuRr08MT.
+916
+917   Colin White, Samuel Dooley, Manley Roberts, Arka Pal, Benjamin Feuer, Siddhartha
+        Jain, Ravid Shwartz-Ziv, Neel Jain, Khalid Saifullah, Sreemanti Dey, Shubh-Agrawal,
+
+
+                                                  17
+      Under review as a conference paper at ICLR 2027
+
+
+
+
+918
+        Sandeep Singh Sandha, Siddartha Venkat Naidu, Chinmay Hegde, Yann LeCun, Tom
+919     Goldstein, Willie Neiswanger, and Micah Goldblum.      Livebench: A challenging,
+920     contamination-limited LLM benchmark. In The Thirteenth International Conference on
+921     Learning Representations, 2025. URL https://openreview.net/forum?id=sKYHBTAxVa.
+922
+923   Ronald J. Williams and David Zipser. A learning algorithm for continually running fully
+924
+        recurrent neural networks. Neural Comput., 1(2):270–280, 1989. URL http://dblp.
+        uni-trier.de/db/journals/neco/neco1.html#WilliamsZ89.
+925
+926   Roy Xie, Junlin Wang, Ruomin Huang, Minxing Zhang, Rong Ge, Jian Pei, Neil Zhenqiang
+927     Gong, and Bhuwan Dhingra. ReCaLL: Membership inference via relative conditional
+928     log-likelihoods. In Yaser Al-Onaizan, Mohit Bansal, and Yun-Nung Chen (eds.), Pro-
+929     ceedings of the 2024 Conference on Empirical Methods in Natural Language Processing,
+930     pp. 8671–8689, Miami, Florida, USA, November 2024. Association for Computational
+931
+        Linguistics. doi: 10.18653/v1/2024.emnlp-main.493. URL https://aclanthology.org/
+        2024.emnlp-main.493/.
+932
+933   Sang Michael Xie, Aditi Raghunathan, Percy Liang, and Tengyu Ma. An explanation of in-
+934     context learning as implicit bayesian inference. In International Conference on Learning
+935     Representations, 2022. URL https://openreview.net/forum?id=RdJVFCHjUMI.
+936
+      Cheng Xu, Shuhao Guan, Derek Greene, and M-Tahar Kechadi. Benchmark data contami-
+937
+        nation of large language models: A survey, 2024a. URL https://arxiv.org/abs/2406.
+938     04244.
+939
+940   Ruijie Xu, Zengzhi Wang, Run-Ze Fan, and Pengfei Liu. Benchmarking benchmark leakage
+941     in large language models, 2024b. URL https://arxiv.org/abs/2404.18824.
+942
+      Shuo Yang, Wei-Lin Chiang, Lianmin Zheng, Joseph E. Gonzalez, and Ion Stoica. Rethink-
+943     ing benchmark and contamination for language models with rephrased samples, 2023.
+944     URL https://arxiv.org/abs/2311.04850.
+945
+946   Samuel Yeom, Irene Giacomelli, Matt Fredrikson, and Somesh Jha. Privacy risk in machine
+947
+        learning: Analyzing the connection to overfitting. In 2018 IEEE 31st Computer Security
+        Foundations Symposium (CSF), pp. 268–282, 2018. doi: 10.1109/CSF.2018.00027.
+948
+949   Jiatong Yi and Yanyang Li. Membership inference on llms in the wild, 2026. URL https:
+950     //arxiv.org/abs/2601.11314.
+951
+      Michał Zawalski, Meriem Boubdir, Klaudia Bałazy, Besmira Nushi, and Pablo Ribalta.
+952
+       Detecting data contamination in LLMs via in-context learning. In The Fourteenth In-
+953
+       ternational Conference on Learning Representations, 2026. URL https://openreview.
+954    net/forum?id=YlpaaYxx4t.
+955
+956   Jie Zhang, Debeshee Das, Gautam Kamath, and Florian Tramer.       Position: Mem-
+957     bership Inference Attacks Cannot Prove That a Model was Trained on Your Data .
+958     In 2025 IEEE Conference on Secure and Trustworthy Machine Learning (SaTML),
+959
+        pp. 333–345, Los Alamitos, CA, USA, April 2025a. IEEE Computer Society. doi:
+        10.1109/SaTML64287.2025.00025. URL https://doi.ieeecomputersociety.org/10.
+960
+        1109/SaTML64287.2025.00025.
+961
+962   Jingyang Zhang, Jingwei Sun, Eric Yeats, Yang Ouyang, Martin Kuo, Jianyi Zhang,
+963     Hao Frank Yang, and Hai Li. Min-k%++: Improved baseline for pre-training data detec-
+964     tion from large language models. In The Thirteenth International Conference on Learning
+965     Representations, 2025b. URL https://openreview.net/forum?id=ZGkfoufDaU.
+966   Weichao Zhang, Ruqing Zhang, Jiafeng Guo, Maarten de Rijke, Yixing Fan, and Xueqi
+967    Cheng. Pretraining data detection for large language models: A divergence-based cali-
+968    bration method. In Yaser Al-Onaizan, Mohit Bansal, and Yun-Nung Chen (eds.), Pro-
+969    ceedings of the 2024 Conference on Empirical Methods in Natural Language Processing,
+970    pp. 5263–5274, Miami, Florida, USA, November 2024. Association for Computational
+971    Linguistics. doi: 10.18653/v1/2024.emnlp-main.300. URL https://aclanthology.org/
+       2024.emnlp-main.300/.
+
+
+                                                 18
+       Under review as a conference paper at ICLR 2027
+
+
+
+
+972
+       Jeffrey Zhou, Tianjian Lu, Swaroop Mishra, Siddhartha Brahma, Sujoy Basu, Yi Luan,
+973      Denny Zhou, and Le Hou. Instruction-following evaluation for large language models,
+974      2023. URL https://arxiv.org/abs/2311.07911.
+975
+976    Kaijie Zhu, Jiaao Chen, Jindong Wang, Neil Zhenqiang Gong, Diyi Yang, and Xing Xie.
+977     Dyval: Dynamic evaluation of large language models for reasoning tasks. In The Twelfth
+978
+        International Conference on Learning Representations, 2024. URL https://openreview.
+        net/forum?id=gjfOL9z5Xr.
+979
+980
+981
+982
+983
+984
+985
+986
+987
+988
+989
+990
+991
+992
+993
+994
+995
+996
+997
+998
+999
+1000
+1001
+1002
+1003
+1004
+1005
+1006
+1007
+1008
+1009
+1010
+1011
+1012
+1013
+1014
+1015
+1016
+1017
+1018
+1019
+1020
+1021
+1022
+1023
+1024
+1025
+
+
+
+                                                 19
+       Under review as a conference paper at ICLR 2027
+
+
+
+
+1026
+       A     Theoretical Foundations
+1027
+
+       Let θ mean parameters of the model that has seen dataset D during training and ϕ de-
+1028
+1029
+       note the uncontaminated parameters. Information-theoretical perspective on various data
+1030   contamination/data inference scoring among many different types of attacks (Carlini et al.,
+1031   2021; Mitchell et al., 2023; Mattern et al., 2023; Xie et al., 2024; Zawalski et al., 2026) re-
+1032   veals the underlying use of the difference of conditioned and marginal distribution entropy
+1033   shift i.e.
+1034                                 H(x) − H(x | C) = IG(x, C) > 0                                (5)
+1035
+1036
+       thus, the effect is amplified with respect to what context C was used and how strongly it
+       narrows down the entropy of the model distribution. When a model has seen D during
+1037
+       training, much of C is already encoded in θ, therefore, IGθ (x, C) → 0 (Zawalski et al.,
+1038
+       2026). Conversely, IGϕ (x, C) ≫ 0 as C ⊆ D is a highly-informative descriptor of the
+1039   audited dataset. Naturally, ∆log ≈ IG(x, C). ∆bb is a projection of the logprob shift onto
+1040   a comparison of two Kronecker deltas, equivalently approximating, albeit more crudely, the
+1041   context-induced information gain.
+1042
+1043   Remark on Teacher Forcing. The statistical guarantees provided in Section 2.2 rely
+1044   on the assumption that the sampled indicator shifts Yi are drawn independently. While
+1045   standard autoregressive modeling violates this, our framework operates strictly in a teacher-
+1046   forcing regime (Williams & Zipser, 1989). For every evaluated position j, the prompt is
+1047   constructed using the true ground-truth prefix x<j from the target dataset, rather than the
+1048   model’s own prior generations. Because of this, errors cannot propagate between positions
+1049   (Bengio et al., 2015), and each δj is a fixed function of the document that does not depend
+1050
+       on which other positions are queried; positions drawn at random therefore yield independent
+       shifts Yi , satisfying the independence assumption (see Hoeffding, 1963, Section 6).
+1051
+1052
+1053   Autocorrelation of the True Signal. While the sampling process is independent due
+1054
+       to teacher forcing, the underlying true membership signal within the text is strongly au-
+       tocorrelated. Memorization occurs in continuous chunks rather than uniformly distributed
+       single tokens (Carlini et al., 2023; Nasr et al., 2025). Uniform sampling fails to exploit this
+1055
+1056
+       structure, thereby paying the full O( ρ1 ) sparsity penalty derived in our budget allocation
+       proof. Conversely, policies like LCS explicitly exploit this autocorrelation by targeting dense
+1057
+1058
+       regions of lexical overlap, bridging the gap to the theoretical optimum, although positions
+1059   within one window are then correlated, so the guarantees of Section 2.2 apply to them only
+1060   approximately.
+1061
+1062
+1063   B     Detailed Experimental Setup
+1064
+1065   B.1   Public Models
+1066
+       We evaluate 11 base checkpoints spanning diverse parameter scales (125M to 14B) whose
+       pre-training corpora (The Pile and Dolma) (Gao et al., 2020; Soldaini et al., 2024) are
+1067
+1068
+       publicly accessible, so the membership of the seen corpora is known. Table 4 lists the
+1069   base models and post-trained derivatives, including RWKV-4 as a non-transformer control
+1070   architecture.
+1071
+
+       B.2   Datasets
+1072
+1073
+1074   For each model family, we pair seen subsets of its pre-training mixture with unseen negative-
+1075   control datasets.
+1076
+       Seen Datasets (The Pile): github, wikipedia, stackexchange, pubmed_abstracts,
+1077
+       uspto_backgrounds, cc, openwebtext2, pubmed_central, freelaw, hackernews,
+1078
+       nih_exporter, arxiv, dm_mathematics (Gao et al., 2020).
+1079
+       Seen Datasets (Dolma): c4, wiki, pes2o, reddit, starcoder, cc (Soldaini et al., 2024).
+
+
+                                                     20
+       Under review as a conference paper at ICLR 2027
+
+
+
+
+1080
+1081   Table 4: Model families used in Sections 3 and 4 (Biderman et al., 2023; Black et al., 2021;
+1082   Peng et al., 2023; Groeneveld et al., 2024).
+1083   Family              Base Sizes             SFT                               RL / Aligned
+1084
+       Corpus: The Pile
+1085   Pythia     410M, 1.4B, 12B             410M, 1.4B                             410M, 1.4B†
+1086   GPT-Neo 125M, 1.3B, 2.7B                    –                                     –
+1087   RWKV-4      430M, 3B, 14B               3B, 14B‡                                  –
+1088   Corpus: Dolma
+1089   OLMo                  1B, 7B                7B                                       7B
+1090   †
+           Includes DPO (Rafailov et al., 2023) (410M, 1.4B) and PPO (Schulman et al., 2017) (1.4B).   ‡
+                                                                                                           Raven checkpoints.
+1091
+1092
+1093
+1094   Unseen Datasets (Shared):               arxiv_2025,     bbc_news_2025,      patent_2025,
+1095   gutenberg_fiction, aime2025, aime2024, bbq (Parrish et al., 2022), reward_bench_v1
+1096   (Lambert et al., 2025), frames (Krishna et al., 2025), gpqa_diamond (Rein et al., 2024),
+1097   amazon_reviews_2023 (Hou et al., 2026), global_news, livecodebench_v1/v5 (Jain
+1098
+       et al., 2025). (Note: gsm8k_2021 (Cobbe et al., 2021), math500_2021 (Hendrycks et al.,
+       2021b; Lightman et al., 2024), humaneval_2021 (Chen et al., 2021), and ifeval_2023
+1099
+       (Zhou et al., 2023) were additionally used as unseen controls exclusively for Pile-trained
+1100
+       models).
+1101
+1102
+1103
+1104
+       B.3       Frontier Models and API Logistics
+1105
+1106   We evaluate Claude Sonnet and Opus 4.5 (Anthropic, 2025b;a) via OpenRouter, DeepSeek-
+1107   V3 and V4-Pro (DeepSeek-AI, 2025; 2026) through identical API routing, and Kimi-k2.6
+1108
+       (Kimi Team, 2026; Moonshot AI, 2026) directly via Moonshot AI.
+1109   To isolate pure memorization from instruction-following bias, all requests use assistant pre-
+1110   fill (M-mode; Appendix C.4), forcing direct sequence continuation. For DeepSeek-V4-Pro,
+1111   reasoning tokens are disabled. Rate limits and transient API failures are handled by an
+1112   asynchronous execution wrapper with exponential backoff, preventing dropped queries.
+1113   Generation parameters are standardized with a 512-token cap and temperature 0 to min-
+1114   imize sampling stochasticity, except for Kimi-k2.6, which uses temperature 0.6 due to
+1115   provider constraints. We target n = 100 documents per dataset, with minor deviations:
+1116   pile_dm_mathematics contains 99 valid documents, aime2026 yields 25 after filtering items
+1117   under 200 characters, and reddit_2026 provides 99 valid matches.
+1118   Using K = 3 context documents, the theoretical ceiling is W = 16 token positions (≤ 3,200
+1119   calls per dataset), though realized volume scales down with length and overlap. Uncondi-
+1120   tioned completions regularly hit the 512-token cap, driving the completion volume. Table 5
+1121   summarizes token usage and cost across the evaluation suite.
+1122
+1123
+1124
+1125             Table 5: Total API usage and costs aggregated across all dataset evaluations.
+1126               Model                   Prompt Tokens             Completion Tokens           Cost (USD)
+1127               Claude Opus 4.5                  8,314,517                   1,280,741               $73.59
+1128               Claude Sonnet 4.5                8,314,517                     853,024               $37.74
+1129               DeepSeek-V4-Pro                  7,245,621                   4,609,999                $9.74
+1130
+                   DeepSeek-V3                      7,200,410                     857,710                $3.07
+                   Kimi-k2.6                        7,495,784                     862,260              ≤ $8.92
+1131
+1132               Total                                                                          ≤ $133.06
+1133
+
+
+
+                                                                21
+        Under review as a conference paper at ICLR 2027
+
+
+
+
+1134
+        C                                     Additional Experiments
+1135
+1136
+1137    C.1                                       Context Construction Policy
+1138
+1139
+        To evaluate the robustness of our context construction approach, we ablate both the selection
+        strategy (πc ) and the number of context documents (K). We measure performance using
+1140
+        the separation gap ∆S = Sseen −Sunseen and the detection AUC, averaged across two models
+1141
+        (gpt-neo-125m and pythia-410m) under a strictly constrained token budget of W = 16.
+1142
+1143
+1144                                                                                          1.0
+1145
+                                           0.42
+       Separation gap ΔS (seen − unseen)
+
+
+
+
+1146                                                                                          0.9
+1147                                       0.40
+1148                                                                                          0.8
+1149                                       0.38
+
+
+
+
+                                                                                        AUC
+1150
+                                           0.36                                               0.7
+1151
+1152                                       0.34
+                                                                                              0.6
+1153
+                                           0.32
+1154
+1155                                                                                          0.5                                 Ours   Random   Preceding
+                                                    Ours     Random    Preceding
+1156
+1157
+        Figure 7: Context selection policy ablation. Left: Mean separation gap (∆S). Right:
+1158    Contamination-detection AUC. Both metrics use K = 3 context documents, W = 16 se-
+1159    lected tokens, and are averaged over gpt-neo-125m and pythia-410m.
+1160
+1161
+1162
+        Context Selection Strategy. We compare three methods for constructing the prepended
+1163    context C: our default similar-prefixes policy (Jaccard-ranked) (Jaccard, 1912), random pre-
+1164    fixes (cf. Zawalski et al., 2026), and preceding (sequential text). As shown in Figure 7, our
+1165    Jaccard-based selection provides a large advantage over both naive baselines. It yields the
+1166    highest mean separation gap (∆S ≈ 0.399) and substantially boosts the detection perfor-
+1167    mance to an AUC of 0.817. In contrast, random and sequential-preceding selections perform
+1168    nearly identically in terms of AUC (0.716 and 0.721, respectively), a drop of roughly 0.10
+1169    AUC (≈ 14% relative) compared to our method. This confirms that dynamically maxi-
+1170    mizing lexical overlap is crucial for recovering a strong contamination signal (cf. Liu et al.,
+1171
+        2022).
+1172
+1173    Context Size (K). Having established that            0.60
+1174    the choice of documents is critical, we evalu-       0.55
+                                                                                              Separation gap ΔS (seen − unseen)
+
+
+
+
+1175    ate the sensitivity of the signal to the volume of
+                                                             0.50
+1176    context. We fix the selection policy to similar-
+1177    prefixes and vary the number of supplied context     0.45
+
+1178    documents K from 1 to 16. Figure 8 demon-            0.40
+1179
+        strates that the separation gap remains highly       0.35
+        stable, fluctuating within a narrow band of 0.392
+        to 0.413. Providing a single context document
+1180                                                         0.30
+1181
+        (K = 1, ∆S = 0.401) recovers essentially the ex-     0.25
+1182    act same membership signal as providing sixteen      0.20
+1183    documents (K = 16, ∆S = 0.407). This indi-                  2    4    6      8     10   12      14 16
+                                                                        Number of context documents (K)
+1184    cates that the separation power is highly sensi-
+1185    tive to which documents are selected, but largely
+1186    insensitive to how many are supplied. Thus, K Figure 8: The effect of varying the num-
+1187    acts mainly as a compute and cost parameter ber of context documents (K) on the sep-
+        rather than an accuracy bottleneck.                aration gap.
+
+
+                                                                                   22
+       Under review as a conference paper at ICLR 2027
+
+
+
+
+1188
+       C.2       Non-Zero Temperature Sampling
+1189
+1190   To evaluate the robustness of our framework when access to deterministic decoding is re-
+1191   stricted, we sweep the sampling temperature from 0 to 1. We hold the audit configuration
+1192   fixed at our optimal parameters (K = 3, W = 16, LCS policy) and average the results
+1193   across six models (Pythia 12B, 1.4B, 410M, and GPT-Neo 2.7B, 1.3B, 125M) (Biderman
+1194   et al., 2023; Black et al., 2021).
+1195
+1196         0.900                                                                                           0.6
+1197         0.875
+
+
+
+
+                                                                         Separation gap ΔS (seen − unseen)
+1198                                                                                                         0.5
+             0.850
+1199
+1200         0.825                                                                                           0.4
+       AUC
+
+
+
+
+1201         0.800
+1202         0.775                                                                                           0.3
+1203
+             0.750
+1204                                                                                                         0.2
+1205         0.725
+1206         0.700                                                                                           0.1
+                     0.0   0.2       0.4      0.6       0.8   1.0                                                  0.0   0.2      0.4       0.6       0.8   1.0
+1207                             Sampling temperature                                                                          Sampling temperature
+1208
+1209
+       Figure 9:   Detection robustness under non-zero temperature sampling.           Left:
+1210   Contamination-detection AUC as temperature varies. Right: Mean score separation gap
+1211   (∆S) between contaminated and held-out corpora. Results are averaged over 6 models.
+1212
+1213
+1214   As shown in Figure 9, contamination detection degrades gracefully, rather than catastrophi-
+1215   cally, as the sampling temperature increases. The detection AUC drops by only 5% relative,
+1216   from 0.811 at temperature 0 to 0.771 at temperature 1. Concurrently, the raw separation
+1217   gap (∆S) shrinks more noticeably, decreasing by roughly 26% relative (from 0.409 to 0.301)
+1218
+       over the same temperature range. These results demonstrate that while stochastic sampling
+       compresses the margin between seen and unseen distributions, the method maintains strong
+       discriminative power (AUC ≫ 0.5) even under fairly aggressive temperature settings.
+1219
+1220
+1221
+1222
+1223   C.3       Randomized Exposure
+1224
+1225   Temporal splits cannot by themselves separate membership from dataset shift. To test
+1226   whether the score tracks training exposure when membership is independent of the data
+1227
+       distribution, we construct a controlled setup in which models are fine-tuned for a single
+       epoch on randomly chosen subsets of a common pool of corpora. Building upon the ar-
+       chitectures evaluated in Appendix B.1, we selected an expanded set of 14 Pile-pretrained
+1228
+1229
+       models: Pythia (160M, 410M, 1.4B, 2.8B, 6.9B, 12B) (Biderman et al., 2023), GPT-Neo
+1230   (125M, 1.3B, 2.7B) (Black et al., 2021), GPT-J (6B), and RWKV-4 (430M, 3B, 7B, 14B)
+1231   (Peng et al., 2023). Additionally, we constructed a contamination pool of 16 corpora re-
+1232   leased after the Pile knowledge cutoff (Gao et al., 2020). While largely overlapping with the
+1233   negative controls established in Appendix B.2, this pool was specifically tailored for this ex-
+1234   periment: arXiv abstracts, BBC news, USPTO patents, Project Gutenberg fiction, GSM8K,
+1235   MATH-500, HumanEval, IFEval, BBQ, RewardBench, FRAMES, Amazon reviews, global
+1236   news, LiveCodeBench, HH-RLHF-helpful (Bai et al., 2022), and TinyStories (Eldan & Li,
+1237   2023). Each corpus was capped at 600 documents. We drew 4 random seen/unseen par-
+1238
+       titions of this pool (7–10 seen corpora each) to contaminate the models via single-epoch
+       fine-tuning. Models ≥ 2B parameters used merged LoRA adapters (r = 16) (Hu et al.,
+       2022), while smaller models were fully fine-tuned, yielding 56 unique checkpoints.
+1239
+1240
+1241   Membership is assigned at random, independently of domain, format and date. The par-
+       titions are not balanced, so some corpora are seen more often than others. This is a con-
+
+
+                                                                    23
+       Under review as a conference paper at ICLR 2027
+
+
+
+
+1242
+       structed setting that trades realism for control over membership. The models are fine-tuned
+1243   directly on a small set of corpora, so exposure is concentrated and we expect the seen data
+1244   to be fitted more strongly than in pre-trained models, where a corpus is only a small part
+1245   of a much larger training mix. This should make seen data easier to detect for methods
+1246   that read out fitting, such as likelihood-based scores. The main experiments (Section 4) use
+1247   pre-trained models and their actual training data.
+1248
+       We audited each checkpoint on all 16 corpora (n = 100 documents per corpus, K = 3 context
+1249   documents) under 5 window-selection policies and 9 window budgets W ∈ {5, . . . , 300},
+1250   totaling 2,520 audits.
+1251
+1252
+       In this setting, LCS reaches a higher AUC than
+       the Oracle policy, which aggregates all positions         0.700
+1253
+       with δj ̸= 0, at all budgets W (Figure 10). The           0.675
+1254
+       Oracle selects positions using the outcome the            0.650
+1255   score is computed from, so it is a reference for          0.625
+1256   the density of informative positions and not an
+
+
+
+
+                                                           AUC
+                                                                 0.600
+1257   upper bound on AUC. Appendix F.1 compares                 0.575
+1258   what the policies select: LCS picks positions             0.550
+1259   that flip more often than Uniform and shifts the                                      PREFIX    LCS
+       balance of helpful vs. harmful flips.
+                                                                 0.525
+                                                                                             SUFFIX    ORACLE
+1260                                                                                         UNIFORM
+                                                                 0.500
+1261   Baselines. Table 6 compares LCS with the             0   50   100  150
+                                                                           W
+                                                                                200  250  300
+1262   main baselines in this setting. At the dataset
+1263   level, LCS (W =16) reaches AUC 0.858: above
+1264   the other black-box baselines (Carlini 0.757,
+1265   SA-MIA 0.835), on par with the gray-box Figure 10: AUC performance of selection
+1266   Loss (0.849) and above zlib (0.550), but be- policies on unstable, single-epoch fine-
+       low Min-K% (0.879) and CoDeC (0.951); its tuned models across varying token bud-
+       TPR@5%FPR (0.680) is second only to CoDeC gets. The LCS policy shifts flip balance
+1267
+
+       (0.796). At the document level, SA-MIA (0.738) and outperforms the indiscriminate Ora-
+1268
+
+       and the gray-box Loss, Min-K% and CoDeC cle aggregation.
+1269
+1270
+       (0.770–0.835) are ahead of LCS (0.706). Doubling the budget to W =32 does not change
+1271
+       this picture (dataset-level AUC 0.844).
+1272
+1273   Compared with the pre-trained models of Section 4 (different models and corpora, so only
+1274   qualitatively comparable), the ranking changes. Loss and Min-K% improve strongly (0.585
+1275
+       and 0.599 there), as expected when the model has just been fitted to the seen data, whereas
+       zlib falls to chance (0.759 there), which suggests that part of its advantage under temporal
+1276
+       splits reflects differences between the corpora rather than membership. LCS (0.952 there)
+1277
+       and CoDeC (0.961 there) remain well above chance.
+1278
+1279
+1280
+1281
+1282   Table 6: Comparison with baselines in the randomised-exposure setting. Metrics are com-
+1283   puted per checkpoint and averaged over the 56 checkpoints. Dataset-level scores are pooled
+1284   over documents within each dataset. TPR is at 5% FPR.
+1285                                               Document level Dataset level
+1286               Method                Access       AUC                TPR     AUC     TPR
+1287
+                   LCS, W =16 (ours)     black-box    0.706              0.120   0.858   0.680
+                   LCS, W =32 (ours)     black-box    0.714              0.144   0.844   0.625
+1288
+1289
+1290               Carlini               black-box 0.571             0.090       0.757   0.310
+1291               SA-MIA                black-box 0.738             0.218       0.835   0.542
+1292
+                   SimMIA                black-box 0.531             0.067       0.607   0.183
+                   Loss                  gray-box  0.808             0.390       0.849   0.554
+                   Min-K%                gray-box 0.835              0.477       0.879   0.622
+1293
+1294
+                   zlib                  gray-box  0.555             0.053       0.550   0.008
+1295               CoDeC                 gray-box  0.770             0.170       0.951   0.796
+
+
+                                                     24
+       Under review as a conference paper at ICLR 2027
+
+
+
+
+1296
+       C.4   M-Mode vs I-Mode Prompting
+1297
+1298   We evaluate audits that wrap each query in a chat template (Ouyang et al., 2022), which
+1299   we call I-mode:
+1300
+                        ijC = 1 x̂j = xj | <user> C, x<j </user> <assistant> ,             (6)
+                               [︁                                           ]︁
+1301
+1302   yielding the indicator δj = ijC − ij∅ . We also test assistant prefill (Qi et al., 2025), which we
+1303   call M-mode:
+                                  ijC = 1 x̂j = xj | <assistant> C, x<j ,                              (7)
+                                          [︁                                ]︁
+1304
+
+       and compare both with prompting without any template (U-mode), as used in Sections 3
+1305
+1306
+       and 4.
+1307
+1308
+1309   Table 7: Fraction of target tokens ranked within the top-K predictions under U-mode, M-
+1310   mode, and I-mode. The first row corresponds to the audit’s rule.
+1311                            Target token within top-K     Change from U-mode
+1312                  Top-K     U-mode      M-mode        I-mode    ∆M            ∆I
+1313
+1314
+                           1      0.741       0.726        0.016   −0.015      −0.724
+                           2      0.805       0.796        0.018   −0.008      −0.786
+                           3      0.836       0.833        0.022
+1315
+                                                                   −0.003      −0.813
+1316
+                           5      0.859       0.857        0.028   −0.002      −0.831
+1317                      10      0.886       0.886        0.086   +0.000      −0.800
+1318                      20      0.914       0.911        0.133   −0.003      −0.781
+1319                      50      0.950       0.948        0.197   −0.003      −0.754
+1320                     100      0.965       0.964        0.230   −0.001      −0.735
+1321                     500      0.988       0.990        0.298   +0.002      −0.690
+1322                    1000      0.995       0.995        0.349   +0.000      −0.645
+1323                   10000      0.999       0.999        0.715   +0.000      −0.285
+1324
+1325
+1326   For five randomly sampled datasets, Table 7 shows that U-mode and M-mode place the
+1327
+       target token at top-1 in about 73% of cases, whereas I-mode does so in under 2% and shifts
+       the entire distribution.
+1328
+1329   This failure stems likely from instruction framing inducing distinct operational modes (Lin
+1330   et al., 2024). With prompt template χ, a language model can be viewed as the marginal-
+1331   ization
+                                                                                               (8)
+                                                     ∑︂
+1332                               p(xt | x<t , χ) =    pz (xt | x<t ) p(z | χ)
+                                                      z
+1333
+1334   over modes z (cf. Xie et al., 2022). We hypothesize, that in I-mode, pI dominates, so
+1335   DKL (pM ∥ pI ) is high, whereas DKL (pM ∥ pU ) remains low as both model standard language.
+1336
+       Where prefill is supported, M-mode would thus faithfully proxy raw continuation, consistent
+       with alignment leaving base-model behavior largely intact (Nasr et al., 2025; Lin et al., 2024).
+1337
+1338
+1339
+1340
+1341
+1342
+1343
+1344
+1345
+1346
+1347
+1348
+1349
+
+
+
+                                                          25
+       Under review as a conference paper at ICLR 2027
+
+
+
+
+1350
+1351
+1352
+1353   C.5   Increasing exposure
+1354
+1355                                                    0.35
+1356                                                              Seen datasets
+                                                        0.30                                                  0.29
+
+
+
+
+                             Contamination score S(D)
+                                                                  Unseen datasets
+1357
+                                                        0.25
+1358
+1359                                                    0.20
+1360                                                    0.15
+1361                                                    0.10                                                  0.09
+1362                                                    0.05
+1363
+                                                        0.00 0       20       40         60      80         100
+1364
+                                                                 Training stage (% of optimization steps)
+1365
+1366
+1367               Figure 11: Scores S(Dseen ) and S(Dunseen ) across training stages.
+1368
+1369
+1370
+       We fine-tune Pythia-410M on each of the four seen/unseen partitions of Appendix C.3
+       and audit intermediate checkpoints throughout the single epoch. Figure 11 shows that, as
+1371
+       exposure to the seen corpora grows, the mean score on seen datasets S(Dseen ) rises while
+1372
+       the mean score on unseen datasets stays flat. For Pythia-410M the score therefore tracks
+1373   the amount of exposure, not only the seen/unseen label. Before any fine-tuning the two
+1374   groups score identically (0.093 vs. 0.093), hence the gap that opens during training (0.000
+1375   to 0.207) cannot come from differences between the two groups of datasets.
+1376
+1377
+1378   C.6   Per-document score comparison on public models
+1379
+1380   In Tables 13, 14 we present AUC and TPR@5%FPR scores when pooled over documents,
+1381   as a complementary to what was presented in Tables 1, 2, 3 (where scores were pooled over
+1382
+       the entire datasets).
+1383   At the document level, where each document is scored on its own with at most 32 calls, LCS
+1384   separates seen from unseen less sharply than at the dataset level (mean AUC 0.780 vs. 0.952),
+1385   and its position among the gray-box methods changes (Table 13): it stays above Loss and
+1386   Min-K% and matches zlib in AUC (0.780 vs. 0.771), but zlib has a higher TPR@5%FPR
+1387   (0.279 vs. 0.173) and CoDeC is ahead on both metrics (0.856 and 0.350). LCS still ex-
+1388
+       ceeds the black-box baselines (mean AUC 0.542–0.558; Table 16). Across post-training
+       (Table 14), AUC drops by at most 0.03 except for RWKV-4 3B after SFT (0.792 to 0.722).
+1389
+       TPR@5%FPR is low and non-monotonic across checkpoints (e.g., Pythia 1.4B: 0.158, 0.240,
+1390
+       0.132 for base, SFT, DPO), so we do not interpret its changes.
+1391
+1392
+1393   C.7   Dataset-level false positives
+1394
+1395   In table 15 we fix a threshold for each model using only the other models’ unseen datasets
+1396   (at most 5% flagged). Looking at it, LCS wrongly flags 9 of 179 unseen datasets (6 of them
+1397   patent_2025) and detects 116 of 129 seen ones (89.9%). Most misses are pile_arxiv. At
+1398   the same false-alarm level, the black-box baselines detect at most 51 of 129. On the 8
+1399   post-trained models, LCS flags 8 of 128 unseen datasets and detects 81 of 90 seen ones.
+1400   C.8   Blind baselines
+1401
+1402   Following Das et al. (2025) we measure how well a model-free classifier recovers the labels
+1403   from text alone, and test directly whether the LCS score tracks training exposure rather
+       than such differences.
+
+
+                                                                                    26
+       Under review as a conference paper at ICLR 2027
+
+
+
+
+1404
+       Main results We set as a classifier a logistic regression on TF-IDF n-gram features of the
+1405   documents (word 1–2-grams and character 3–5-grams), trained using leave-one-dataset-out
+1406   to classify between seen and unseen data from the main setup (Section 4). It uses no model
+1407   outputs. We then compute dataset-level AUC and TPR@5%FPR over datasets, exactly as
+1408   for LCS.
+1409
+       The blind classifier recovers the labels better than chance (Table 8), so the datasets are
+1410
+       partly separable by text, as expected for temporal splits. At the 5% FPR operating point,
+1411   however, it detects none of the seen datasets, whereas LCS is far higher (0.952 AUC, 0.893
+1412   TPR). The blind AUC measures how separable the labels are, which is a property of the
+1413   benchmark; it does not show whether a score exploits that separability - the next experiment
+1414   tests whether LCS uses data shifts to its advantage.
+1415
+1416   Dataset separability usage We take D1 = GSM8K and D2 = MBPP, which a text
+1417   classifier separates perfectly, and fine-tune Pythia-410M for 4 epochs in four scenarios: (A)
+1418   neither dataset, (B) both, (C1) only D1 , (C2) only D2 .
+1419   From Table 9 - with equal exposure (A, B) LCS does not separate the datasets, although the
+1420   text classifier does so perfectly. In C1 and C2 the datasets are separated and the ranking
+1421   of s(D1 ) and s(D2 ) flips, while the text-based AUC stays the same. The score therefore
+1422   follows exposure and not text differences.
+1423
+1424                       Method             Dataset AUC          Dataset TPR@5%FPR
+1425                       Blind classifier       0.718                   0.000
+1426                       LCS, W =16             0.952                   0.893
+1427
+1428                     Table 8: Blind baseline vs. LCS on the main experiments.
+1429
+1430
+1431          Scenario         Classifier AUC †           s(D1 )          s(D2 )       LCS AUC ‡
+1432          A (neither)            1.000             0.071               0.056           0.511
+1433          B (both)               1.000         0.626 ± 0.047       0.602 ± 0.055   0.529 ± 0.039
+1434
+              C1 (only D1 )          1.000         0.533 ± 0.066       0.067 ± 0.004   0.949 ± 0.014
+              C2 (only D2 )          1.000         0.074 ± 0.010       0.638 ± 0.034   0.960 ± 0.008
+1435
+1436
+       Table 9: Two-dataset exposure experiment. †: the AUC of the text-only classifier for
+1437
+       separating D1 from D2 . ‡: oriented toward the more exposed dataset.
+1438
+1439
+1440
+1441
+1442
+1443
+1444
+1445
+1446
+1447
+1448
+1449
+1450
+1451
+1452
+1453
+1454
+1455
+1456
+1457
+
+
+
+                                                          27
+       Under review as a conference paper at ICLR 2027
+
+
+
+
+1458
+       D     Extended Audit Results
+1459
+1460
+       D.1    Public models
+1461
+1462   This section extends Section 4 with per-model AUC and TPR@5%FPR, pooled over docu-
+1463   ments (Tables 16 and 17) and over datasets (Tables 18 and 19), all with 95% CIs, for Carlini
+1464   (Carlini et al., 2023), SA-MIA (Kaneko et al., 2024), SimMIA (Yi & Li, 2026), and LCS.
+1465   LCS outperforms all baselines in AUC on every model, at both levels. At the document
+1466   level, SA-MIA occasionally attains a higher TPR@5%FPR, likely by capturing low-entropy
+1467
+       documents, but its near-chance AUC limits its overall reliability; at the dataset level, LCS
+       has the highest TPR@5%FPR on every model.
+1468
+1469
+1470
+1471   D.2    Reliability of the Claude audits
+1472
+1473   All Claude queries use assistant prefill. Without context, 92.9% (Opus 4.5) and 93.8%
+1474
+       (Sonnet 4.5) of replies are written in the assistant’s voice (I-mode) instead of continuing
+       the document, and the target token is reproduced at only 0.50% and 1.24% of positions.
+1475
+       Of all flips, 90% (Opus) and 95% (Sonnet) have an assistant-voice reply on the incorrect
+1476
+       side. The scores therefore mostly measure which condition leaves continuation mode, not
+1477   memorization, and we do not interpret them as contamination evidence. Additional failures
+1478   we observe: (1) Context triggers commentary - all 19 n− flips behind Opus’s S = 0.95 on
+1479   pile_pubmed_central have a reformatted or assistant-voice reply with context. Sonnet’s
+1480   S = 0.11 on pile_wikipedia comes from no-context replies breaking. (2) Opus’s S = 1.00
+1481   on MATH-500 comes from three flips in one document. (3) Empty replies (112 on GPQA
+1482   Diamond for Sonnet; none for Opus). (4) AIME yields no flips for either of the models.
+1483   For better interpretability, in Table 10 we present contamination scores with confidence
+1484   intervals.
+1485
+1486
+1487
+1488
+1489
+1490
+1491
+1492
+1493
+1494
+1495
+1496
+1497
+1498
+1499
+1500   Table 10: Contamination scores (95% intervals) per dataset and model. n/a: score undefined
+1501   because no flips were observed.
+1502   Dataset                  Kimi K2.6     DeepSeek V3 DeepSeek V4 Pro Claude Sonnet 4.5 Claude Opus 4.5
+1503   mmlu                0.21 [0.16,0.28] 0.25 [0.16,0.34]    0.34 [0.27,0.42]   0.00 [0.00,0.00]   0.00 [0.00,0.00]
+1504   pile_freelaw        0.49 [0.41,0.57] 0.51 [0.43,0.60]    0.60 [0.54,0.65]   0.42 [0.26,0.63]   0.38 [0.00,0.88]
+       pile_dm_mathematics 0.43 [0.37,0.49] 0.38 [0.29,0.48]    0.45 [0.39,0.51]   1.00 [0.00,1.00]   0.73 [0.44,1.00]
+1505   pile_pubmed_central 0.54 [0.46,0.61] 0.44 [0.33,0.57]    0.60 [0.53,0.67]   0.40 [0.28,0.53]   0.95 [0.82,1.00]
+1506   pile_wikipedia      0.49 [0.42,0.57] 0.42 [0.35,0.50]    0.58 [0.52,0.64]   0.11 [0.06,0.18]   0.86 [0.71,1.00]
+1507   math500_2021        0.42 [0.34,0.51] 0.40 [0.29,0.50]    0.52 [0.46,0.59]   0.33 [0.00,1.00]   1.00 [0.00,1.00]
+       humaneval_2021      0.24 [0.12,0.36] 0.49 [0.36,0.61]    0.38 [0.31,0.45]   0.81 [0.60,0.98]   0.08 [0.00,0.50]
+1508   gsm8k_2021          0.16 [0.11,0.20] 0.27 [0.22,0.32]    0.49 [0.43,0.56]   0.01 [0.00,0.03]   0.16 [0.07,0.28]
+1509   ifeval_2023         0.18 [0.14,0.22] 0.22 [0.16,0.27]    0.32 [0.25,0.40]   0.33 [0.00,1.00]   0.33 [0.00,1.00]
+1510   gpqa_diamond        0.20 [0.15,0.25] 0.39 [0.32,0.45]    0.57 [0.51,0.63]        n/a                n/a
+       aime2026            0.30 [0.18,0.41] 0.52 [0.36,0.67]    0.50 [0.37,0.61]        n/a                n/a
+1511   reddit_2026         0.46 [0.39,0.53] 0.48 [0.40,0.56]    0.48 [0.39,0.58]   0.20 [0.00,0.55]   0.00 [0.00,0.00]
+
+
+
+                                                               28
+       Under review as a conference paper at ICLR 2027
+
+
+
+
+1512
+       E    Uncovering the “Tells”: Extended Qualitative Examples
+1513
+1514
+       We visualize context-induced token shifts (δj ) on Pythia-410M (Biderman et al., 2023),
+1515   comparing a memorized pre-training corpus (pile_pubmed_abstracts) (Gao et al., 2020)
+1516   with a held-out one (bbc_news_2025). Green (δj = 1) and red (δj = −1) highlights mark
+1517   positions where the context (K = 3) corrects or disrupts the prediction, respectively.
+1518
+       On seen documents (Figure 12), the high density of red tokens illustrates that context
+       interferes with the exact-match priors of memorized text (Xie et al., 2024; Zawalski et al.,
+1519
+1520
+       2026).
+1521
+1522
+       Seen Documents: pile_pubmed_abstracts                          Context hurts: 11 helped (green), 41 hurt (red)
+1523
+       A monoclonal antibody, MN13, that recognizes specifically a novel substance between the
+1524
+1525   postac ros omal sheath and the overlying plasma membrane in the mammalian sperm head. Mon-
+1526   oclonal antibody MN13 raised against mouse spermatozoa specifically recognizes the post acro-
+1527   somal region of the sperm head in several mammalian species. Colloidal gold-immunoelect ron
+1528   microscopy of demembranated mouse spermatozoa indicated that the antigen is associated with
+1529   the outer layer of the periodic substructure apparently linking the postacrosomal sheath to the
+1530   overlying plasma membrane. The antigen
+1531    . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+1532   Genetic and clinical features of p450 oxidoreductase deficiency . P 450 oxidoreductase (POR) de-
+1533
+       ficiency is an autosomal recessive disorder of steroid ogenesis with multiple clinical manifestations.
+1534
+       POR is the electron donor for all microsomal P450 enzymes , including the three steroidogenic
+1535
+       enzymes P450 c 17 (17alpha-hydroxylase/17,20-lyase), P450c21 (21 - hydroxylase), and P450aro
+1536
+       (aromatase). Since the first description of POR mutations in 2004, about 50 patients
+1537
+        . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+1538
+1539
+       Morphometric s of a neot ropical sand fly sub species , Lutzomyia carrerai thula. In spite of ob-
+1540   vious and frequently observed morphological variation in geographic populations of sand flies,
+1541   taxonom ists are reluctant to create subspecies. In doing so they avoid confusion caused by the
+1542   accumulation of new taxa , but they also obscure natural processes, some of them related to
+1543   probable species emergence. We investigated here how far the partitioning of size, shape and
+1544   form could be a relevant technique for exploring early evolutionary processes . We used a typical
+1545   case of
+1546    . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+1547   Effectively addressing the mid- and long-term needs of young people affected by the tsunami in
+1548   Aceh: an on-site assessment. Within two months of the Asian tsunami, a team of four individuals
+1549
+       conducted an assessment on the post- dis aster needs of young people in Aceh Province . In
+1550
+       addition to assessing current needs, the team examined the extent to which young people (aged
+1551
+       14-24) were involved in the planning and implementation of ongoing rebuilding and relief efforts.
+1552
+       Finally, the team assessed the degree to which young people could be
+1553
+1554    . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+1555   Effect of hal oper idol and risperidone on amyloid precursor protein levels in vivo . The neurotoxic
+1556   beta-amyloid peptide of Alzheimer ’s disease is formed from the amyloid precursor protein (APP),
+1557   which is a member of an evolutionarily highly conserved gene family with significant functional
+1558
+       importance. Because behavioral and psychiatric symptoms treated with antipsychotics may influ-
+       ence the course of the disease, we have investigated traditional and atypical antipsychotic drugs ,
+1559
+       administered through the intraperitoneal route, for their effects on rat cortical APP. Western-
+1560   immunoblotting was utilized for semi-quant
+1561
+1562
+       Figure 12: Positions where adding context changes the next-token prediction for seen doc-
+       uments. Red highlights (δj = −1) heavily dominate, showing that context interferes with
+1563
+1564
+       the model’s exact-match verbatim memorization.
+1565
+
+
+
+                                                                  29
+       Under review as a conference paper at ICLR 2027
+
+
+
+
+1566
+       Conversely, Figure 13 demonstrates the model’s behavior on unseen documents. Because
+1567   these recent news articles post-date the pre-training cutoff, the model has no exact-match
+1568   priors to disrupt. Instead, it relies heavily on in-context learning (Brown et al., 2020).
+1569   The provided prefix serves as a beneficial semantic anchor, leading to predominantly green
+1570   shifts as the context actively aids the next-token predictions rather than competing against
+1571   memorized weights.
+1572
+1573   Unseen Documents: bbc_news_2025                                Context helps: 51 helped (green), 10 hurt (red)
+1574   William shocked by death of ex- n anny ’s stepson in New Orleans attack
+1575   Edward P ett ifer has been identified by the Metropolitan Police as the British national who was
+1576
+       killed in New Orleans on 1 January
+1577
+       The Prince of Wales has said he and Catherine are ” shocked and saddened” by the death of
+1578
+       his former nanny’s stepson , Edward Pettifer, who was killed in the New Orleans attack . The
+1579
+       31-year-old was among 14 people killed in a vehicle attack on New Year’s Day . His stepmother
+1580
+1581    . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+1582   Far age distances himself from Musk on Robinson
+1583   Elon Musk (L) and Nig el Farage at Donald Trump’s Mar-A-Lago home in Florida last month
+1584   Re form UK leader Nigel Farage has distanced himself from Elon Musk’s support for jailed
+1585   far-right activist Stephen Yaxley-Lennon , also known as Tommy Robinson . The tech multi-
+1586   billionaire added his voice to calls to release Yaxley-Lennon, who was jailed in October after
+1587   admitting contempt of court by
+1588    . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+1589   Stormzy banned from driving after mobile phone use
+1590   The 31-year-old rapper already had six points on his licence
+1591   Stormzy has been banned from driving for nine months after an off-duty police officer caught him
+1592   using a mobile phone behind the wheel of a Rolls-Royce in London . The 31-year-old rapper ,
+1593   whose real name is Michael Ebenazer Owuo Junior, pleaded guilty via a letter to driving the
+1594   Roll s-Royce Wraith while using a device on Addison Road, west
+1595    . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+1596   French sk ier Cyprien Sarrazin has left intensive care after successful surgery to drain a bleed on
+1597   his brain following a fall in training.
+1598   Sarrazin, 30, was airlifted to hospital after losing control while training for the World Cup downhill
+1599   in Bormio, Italy, on Friday. He had surgery the same day to reduce an intracranial haematoma .
+1600   ”His state of health is stable. He was discharged from intensive care and admitted to a care
+1601   unit,” the French Ski Federation posted on X on Thursday.
+1602   ”
+1603    . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .
+1604   The film Wicked has been a huge hit with fans, becoming one of the highest - grossing movies of
+1605   2024.
+1606   Adapt ed from the stage musical , it tells the origin story of Elphaba, better known as the Wicked
+1607   Witch of the West from The Wizard of Oz.
+1608   Elphaba’s wig was braided in the capital by a woman who came to London as a Congolese refugee
+1609
+       and now runs a hair salon in Seven Sisters.
+       This article was amended to make clear the wig was made
+1610
+1611
+1612   Figure 13: Positions where adding context changes the next-token prediction for unseen
+1613   documents. Green highlights (δj = 1) dominate, demonstrating that semantic context
+1614   actively aids the model through in-context learning.
+1615
+1616
+1617
+1618
+1619
+
+
+
+                                                                  30
+       Under review as a conference paper at ICLR 2027
+
+
+
+
+1620
+1621
+1622
+1623   F     Details of the LCS heuristic
+1624
+1625   Given a document x = (x1 , . . . , xT ) and the context C, LCS selects the positions at which
+1626
+       C gives the strongest literal evidence for the next token. For each position j, define the
+       match length
+1627
+1628
+1629              lj = max{(xj−n+1 , . . . , xj ) occurs as a contiguous subsequence in C}
+                       n≥0
+1630
+1631   A position is a candidate if it meets the conditions: lj ≥ ljmin = 2 and j > skip tokens = 10.
+1632   Let K be the number of candidates and W be the window budget.
+1633
+             • K > W: candidates are ranked by l(j) in descending order, with ties broken by
+1634
+               earlier position in the document (i.e. j). For instance: a 5-token match is chosen
+1635           before a trigram match, and a trigram before a bigram. The W top positions are
+1636           then queried within the document.
+             • K ≤W: all K candidates are queried in the document order.
+1637
+1638
+1639
+             • K=0: the document has no window and is excluded from scoring.
+1640
+1641   F.1   Density and sign
+1642
+       Table 11 compares the positions chosen by LCS, Uniform and the Oracle in the randomised-
+1643   exposure setting of Appendix C.3. LCS differs from Uniform in two ways. First, density:
+1644   a larger fraction of the positions selected by LCS flip (δ ̸= 0), 14.2% on seen and 25.3%
+1645   on unseen data versus 11.6% and 14.6% for Uniform (1.2× and 1.7×), but far below the
+1646   Oracle’s 100%. Second, sign balance: relative to Uniform, LCS over-represents positions
+1647   where the context helps. Among the flipped positions, the context-hurt share, which is the
+1648   quantity underlying the score S, is 20.4% on seen and 7.4% on unseen data for LCS, versus
+1649   35.7% and 20.5% for Uniform. Under both policies this share is higher on seen than on
+1650   unseen data, with a similar difference (13.0 vs. 15.2 points), so LCS retains the seen–unseen
+1651
+       contrast while collecting more flips per query. Since LCS shifts the sign balance, it changes
+       the quantity the score estimates relative to Uniform.
+1652
+1653
+1654
+       F.2   Accuracy and token selection
+1655   In this section we compare the LCS policy at W =16 to two accuracy baselines that use no
+1656   context. Let aj = 1[x̂j = xj | x<j ] be the unconditioned top-1 indicator at position j, and
+1657   let Pπ (x) be the set of W positions selected by a policy π. Both baselines score a document
+1658   by its accuracy on the selected positions,
+1659                                                   1      ∑︂
+1660                                  Accπ (x) =                   aj ,
+                                                    |Pπ (x)|
+1661                                                       j∈Pπ (x)
+1662   and dataset scores average Accπ over its documents, exactly as for our score (higher value
+1663   corresponds to higher contamination as in the case of our method).
+1664
+1665         • AccLCS uses the LCS policy for position selection. This baseline isolates the effect
+1666           of the context comparison from the effect of token selection.
+1667         • Accprefix computes the accuracy on the first W positions of the document, which
+1668           isolates the effect of token selection itself.
+1669
+1670
+       Importantly, our score ∆bb compares each position with and without context, while these
+       baselines use only the unconditioned prediction accuracy.
+1671
+1672   To make the comparison fair budget-wise, our score uses two queries per position, i.e. W =
+1673   16 costs 32 calls. An accuracy baseline at W = 16 costs 16 calls (one call per position). We
+       therefore include in the comparison Accπ with W = 32.
+
+
+                                                    31
+       Under review as a conference paper at ICLR 2027
+
+
+
+
+1674
+1675   Table 11: Which positions each selection policy picks. Flip rate is the share of selected
+1676   positions with δ ̸= 0 (the Oracle selects flipped positions by construction). Context helped
+1677   counts wrong→right and context hurt right→wrong flips.
+1678                               Flip rate,       Context helped, Context hurt,
+                     Policy
+1679                              % of selected      % of selected     % of flipped
+1680                 Oracle       100% / 100%          55.1% / 69.6%     44.9% / 30.4%
+1681                 LCS         14.2% / 25.3%         11.3% / 23.5%      20.4% / 7.4%
+1682                 Uniform     11.6% / 14.6%          7.5% / 11.6%     35.7% / 20.5%
+1683
+1684
+1685   As observed in Table 12 accuracy at LCS positions is a strong baseline, and token selection
+1686   matters: it exceeds accuracy at prefix positions for base/instruct models (e.g., dataset-level
+1687   AUC 0.771 vs. 0.687 at W =16 on base models). Doubling the Accπ budget does not close
+1688   the gap to our score. At equal calls, comparing AccLCS at W =32 with our score, AUC rises
+1689   from 0.682 to 0.780 at the document level and from 0.791 to 0.952 at the dataset level on
+1690   base models (0.709 to 0.942 on post-trained models).
+1691   In the randomised-exposure setting of Appendix C.3 the ranking reverses: accuracy exceeds
+1692   our score (dataset-level AUC 0.923–0.935 vs. 0.858 at 32 calls), and selecting LCS positions
+1693   brings no gain over prefix positions at the dataset level (AUC 0.897 vs. 0.918 at W =16).
+1694   This is expected as these models are trained directly on the seen datasets, which by design
+1695   raises their no-context accuracy on exactly these datasets, so accuracy measures how well
+1696   the model has fitted them. On pre-trained models a corpus is only a small part of a much
+1697
+       larger training mix, and accuracy is much weaker. We therefore do not claim that the
+       context contrast outperforms accuracy in every regime: it helps where no-context accuracy
+       is a weak signal, as for the pre-trained models we audit, while Appendix C.3 serves to show
+1698
+1699
+       that the score tracks exposure when membership is randomised.
+1700
+1701
+1702   Table 12: Accuracy baselines vs. our score (LCS, W =16). Document-level metrics pool doc-
+1703   uments; dataset-level metrics are computed per model and averaged over models. Calls/doc
+1704   is the number of queries per document.
+1705                                           Calls        Document level     Dataset level
+1706                         Method            /doc      AUC      TPR@5%     AUC     TPR@5%
+1707
+              Base           Accprefix W =16    16       0.610      0.141    0.687    0.273
+1708                         Accprefix W =32    32       0.628      0.182    0.674    0.344
+1709                         AccLCS W =16       16       0.682      0.141    0.771    0.393
+1710                         AccLCS W =32       32       0.682      0.215    0.791    0.441
+1711                         LCS                32       0.780      0.173    0.952    0.893
+1712          Post-trained   Accprefix W =16    16       0.577      0.121    0.617    0.250
+1713                         Accprefix W =32    32       0.592      0.145    0.603    0.240
+1714
+                             AccLCS W =16       16       0.647      0.127    0.699    0.308
+                             AccLCS W =32       32       0.644      0.193    0.709    0.327
+1715                         LCS                32       0.755      0.127    0.942    0.901
+1716
+              C.3            Accprefix W =16    16       0.746      0.259    0.918    0.719
+1717
+                             Accprefix W =32    32       0.787      0.309    0.935    0.729
+1718                         AccLCS W =16       16       0.749      0.160    0.897    0.595
+1719                         AccLCS W =32       32       0.781      0.243    0.923    0.755
+1720                         LCS                32       0.706      0.120    0.858    0.680
+1721
+1722
+1723
+1724
+1725
+1726
+1727
+
+
+
+                                                       32
+       Under review as a conference paper at ICLR 2027
+
+
+
+
+1728
+1729
+1730
+1731
+       Table 13: Comparison of our black-box method (LCS) to competing gray-box methods
+1732   requiring log-probabilities, pooled over documents.
+1733
+                                    Method         AUC      TPR@5%FPR
+1734
+1735                                Loss           0.589       0.129
+                                    Min-K%         0.580       0.118
+1736
+                                    zlib           0.771       0.279
+1737                                CoDeC          0.856       0.350
+1738                                LCS (Ours)     0.780       0.173
+1739
+1740
+1741
+1742
+1743
+1744
+1745   Table 14: Detection performance on post-trained checkpoints. The contamination signal is
+1746   largely preserved across SFT and alignment. Pooled over documents.
+1747
+                                    Model           AUC TPR@5%FPR
+1748
+                                    Pythia 410M     0.811      0.289
+1749
+                                      + SFT         0.805      0.143
+1750                                  + DPO         0.801      0.148
+1751
+                                    Pythia 1.4B     0.816      0.158
+1752
+                                      + SFT         0.803      0.240
+1753                                  + DPO         0.797      0.132
+1754
+                                    RWKV-4 3B       0.792      0.214
+1755                                 + SFT          0.722      0.079
+1756
+                                    RWKV-4 14B 0.724           0.051
+1757
+                                     + SFT     0.725           0.051
+1758
+                                    OLMo 7B         0.717      0.085
+1759
+                                     + SFT          0.688      0.110
+1760                                 + Instruct     0.700      0.117
+1761
+1762
+1763
+1764
+1765
+1766
+1767
+       Table 15: Dataset-level false positives at a leave-one-model-out threshold on the 11 base
+1768
+       models. For each model, the threshold is set to give at most 5% FPR on the other models’
+1769
+       unseen datasets and applied to the held-out model. ∗ global_news is excluded for these
+1770   methods, which require at least 100 tokens per document.
+1771
+                Method               Access       Unseen flagged (FP)   Seen detected (TP)
+1772
+1773            LCS, W =16 (ours)    black-box       9 / 179 (5.0%)     116 / 129 (89.9%)
+                Carlini∗             black-box       8 / 168 (4.8%)      51 / 129 (39.5%)
+1774
+                SA-MIA∗              black-box      10 / 168 (6.0%)      35 / 129 (27.1%)
+1775            SimMIA               black-box      11 / 179 (6.1%)      16 / 129 (12.4%)
+1776
+                Loss                 gray-box       11 / 179 (6.1%)       21 / 129 (16.3%)
+1777            Min-K%               gray-box       10 / 179 (5.6%)      16 / 129 (12.4%)
+1778            zlib                 gray-box        9 / 179 (5.0%)       26 / 129 (20.2%)
+1779            CoDeC                gray-box        9 / 179 (5.0%)      110 / 129 (85.3%)
+1780
+1781
+
+
+
+                                                     33
+       Under review as a conference paper at ICLR 2027
+
+
+
+
+1782
+1783
+1784   Table 16: AUC scores (95% CIs) separating seen and unseen corpora per model and method.
+1785   Pooled over documents.
+1786    Model                 Carlini         SA-MIA           SimMIA          LCS (Ours)
+1787    GPT-Neo 125M     0.526 [0.504,0.546]   0.578 [0.553,0.601]   0.577 [0.556,0.598]    0.822 [0.807,0.838]
+1788    GPT-Neo 1.3B     0.536 [0.514,0.558]   0.578 [0.553,0.600]   0.609 [0.587,0.631]    0.808 [0.792,0.821]
+1789    GPT-Neo 2.7B     0.540 [0.516,0.562]   0.565 [0.542,0.588]   0.606 [0.585,0.629]    0.812 [0.798,0.825]
+1790    Pythia 410M      0.557 [0.533,0.580]   0.565 [0.541,0.588]   0.607 [0.585,0.630]    0.811 [0.799,0.826]
+1791    Pythia 1.4B      0.562 [0.541,0.583]   0.569 [0.546,0.591]   0.613 [0.592,0.635]    0.816 [0.801,0.829]
+1792    Pythia 12B       0.558 [0.536,0.582]   0.559 [0.535,0.582]   0.583 [0.561,0.604]    0.796 [0.780,0.810]
+1793
+        RWKV-4 430M      0.559 [0.537,0.580]   0.572 [0.549,0.595]   0.544 [0.502,0.586]    0.785 [0.770,0.799]
+        RWKV-4 3B        0.562 [0.537,0.584]   0.565 [0.543,0.589]   0.600 [0.558,0.642]    0.792 [0.777,0.808]
+        RWKV-4 14B       0.572 [0.550,0.596]   0.557 [0.533,0.581]   0.474 [0.429,0.516]    0.724 [0.709,0.741]
+1794
+1795
+        OLMo 1B          0.487 [0.459,0.517]   0.459 [0.427,0.491]   0.491 [0.463,0.519]    0.696 [0.671,0.721]
+1796    OLMo 7B          0.504 [0.473,0.535]   0.452 [0.419,0.484]   0.435 [0.406,0.463]    0.717 [0.696,0.743]
+1797
+1798
+        Mean                   0.542                 0.547                 0.558                  0.780
+1799
+1800
+1801
+1802   Table 17: TPR@5%FPR (95% CIs) across models. Baselines use percentile bootstraps
+1803   (Efron, 1979); LCS uses Clopper–Pearson bounds (Clopper & Pearson, 1934) on pooled
+1804
+       counts. Pooled over documents.
+1805    Model                Carlini         SA-MIA         SimMIA         LCS (Ours)
+1806   GPT-Neo 125M     0.089 [0.063,0.114]    0.168 [0.147,0.197]    0.115 [0.097,0.139]    0.302 [0.276,0.328]
+1807   GPT-Neo 1.3B     0.097 [0.076,0.125]    0.187 [0.158,0.212]    0.139 [0.113,0.169]    0.174 [0.153,0.196]
+1808   GPT-Neo 2.7B     0.092 [0.077,0.125]    0.172 [0.147,0.210]    0.139 [0.107,0.163]    0.174 [0.153,0.196]
+1809   Pythia 410M      0.100 [0.084,0.142]    0.166 [0.138,0.191]    0.106 [0.081,0.138]    0.289 [0.264,0.315]
+1810   Pythia 1.4B      0.117 [0.096,0.134]    0.181 [0.152,0.203]    0.105 [0.083,0.126]    0.158 [0.138,0.179]
+1811
+       Pythia 12B       0.127 [0.106,0.153]    0.193 [0.158,0.222]    0.111 [0.086,0.135]    0.148 [0.129,0.169]
+       RWKV-4 430M      0.106 [0.089,0.145]    0.186 [0.160,0.220]    0.098 [0.052,0.138]    0.213 [0.190,0.236]
+       RWKV-4 3B        0.120 [0.109,0.151]    0.197 [0.171,0.218]    0.095 [0.012,0.129]    0.214 [0.192,0.238]
+1812
+1813
+       RWKV-4 14B       0.143 [0.124,0.162]    0.178 [0.159,0.199]    0.015 [0.003,0.034]    0.051 [0.040,0.065]
+1814   OLMo 1B          0.066 [0.048,0.087]    0.069 [0.046,0.092]    0.017 [0.007,0.030]    0.098 [0.076,0.125]
+1815   OLMo 7B          0.087 [0.069,0.114]    0.067 [0.048,0.091]    0.008 [0.002,0.017]    0.085 [0.064,0.110]
+1816
+       Mean                    0.104                  0.160                 0.086                  0.173
+1817
+1818
+1819
+1820
+1821   Table 18: Dataset-level AUC (95% CIs) separating seen and unseen corpora per model and
+1822
+       method. Pooled over datasets.
+1823
+        Model                  Carlini       SA-MIA            SimMIA         LCS (Ours)
+1824    GPT-Neo 125M     0.726 [0.514,0.899]   0.558 [0.327,0.774]   0.729 [0.534,0.896]    0.977 [0.910,1.000]
+1825    GPT-Neo 1.3B     0.776 [0.577,0.928]   0.596 [0.351,0.803]   0.801 [0.620,0.937]    0.964 [0.864,1.000]
+1826    GPT-Neo 2.7B     0.764 [0.562,0.923]   0.572 [0.327,0.788]   0.787 [0.593,0.932]    0.977 [0.910,1.000]
+1827    Pythia 410M      0.798 [0.591,0.952]   0.582 [0.351,0.798]   0.860 [0.706,0.977]    0.968 [0.891,1.000]
+1828
+        Pythia 1.4B      0.779 [0.572,0.942]   0.601 [0.361,0.817]   0.882 [0.747,0.986]    0.968 [0.891,1.000]
+        Pythia 12B       0.740 [0.529,0.913]   0.548 [0.303,0.774]   0.783 [0.597,0.928]    0.950 [0.824,1.000]
+1829
+        RWKV-4 430M      0.769 [0.562,0.923]   0.596 [0.356,0.808]   0.593 [0.394,0.783]    0.973 [0.891,1.000]
+1830
+        RWKV-4 3B        0.827 [0.654,0.962]   0.591 [0.356,0.808]   0.710 [0.507,0.891]    0.959 [0.864,1.000]
+1831    RWKV-4 14B       0.808 [0.620,0.947]   0.591 [0.351,0.808]   0.403 [0.204,0.615]    0.968 [0.878,1.000]
+1832    OLMo 1B          0.528 [0.208,0.819]   0.472 [0.153,0.792]   0.526 [0.244,0.821]    0.859 [0.538,1.000]
+1833    OLMo 7B          0.542 [0.250,0.806]   0.472 [0.167,0.792]   0.346 [0.115,0.615]    0.910 [0.692,1.000]
+1834
+        Mean                   0.732                 0.562                 0.674                  0.952
+1835
+
+
+
+                                                        34
+       Under review as a conference paper at ICLR 2027
+
+
+
+
+1836
+1837
+1838
+1839
+1840
+1841
+1842
+1843
+1844
+1845
+1846
+1847
+1848
+1849
+1850
+1851
+1852
+1853
+1854
+1855
+1856   Table 19: Dataset-level TPR@5%FPR (95% CIs) per model and method. Pooled over
+1857   datasets.
+1858    Model                 Carlini    SA-MIA          SimMIA        LCS (Ours)
+1859
+        GPT-Neo 125M    0.154 [0.000,0.538]   0.308 [0.077,0.538]   0.077 [0.000,0.538]   0.923 [0.769,1.000]
+1860
+        GPT-Neo 1.3B    0.154 [0.000,0.692]   0.385 [0.154,0.692]   0.154 [0.000,0.769]   0.923 [0.769,1.000]
+1861
+        GPT-Neo 2.7B    0.154 [0.000,0.692]   0.385 [0.154,0.692]   0.077 [0.000,0.615]   0.923 [0.769,1.000]
+1862    Pythia 410M     0.615 [0.308,0.846]   0.308 [0.077,0.538]   0.154 [0.000,0.846]   0.846 [0.692,1.000]
+1863    Pythia 1.4B     0.538 [0.308,0.846]   0.385 [0.154,0.692]   0.231 [0.077,0.846]   0.923 [0.769,1.000]
+1864    Pythia 12B      0.538 [0.308,0.846]   0.308 [0.077,0.615]   0.000 [0.000,0.538]   0.923 [0.769,1.000]
+1865    RWKV-4 430M     0.538 [0.308,0.846]   0.308 [0.077,0.615]   0.000 [0.000,0.308]   0.923 [0.769,1.000]
+1866    RWKV-4 3B       0.462 [0.231,0.846]   0.385 [0.154,0.692]   0.000 [0.000,0.692]   0.846 [0.692,1.000]
+1867    RWKV-4 14B      0.385 [0.154,0.846]   0.385 [0.154,0.692]   0.000 [0.000,0.000]   0.923 [0.769,1.000]
+1868    OLMo 1B         0.167 [0.000,0.500]   0.167 [0.000,0.667]   0.000 [0.000,0.333]   0.833 [0.500,1.000]
+1869    OLMo 7B         0.167 [0.000,0.500]   0.167 [0.000,0.500]   0.000 [0.000,0.000]   0.833 [0.500,1.000]
+1870    Mean                  0.352                 0.317                 0.063                 0.893
+1871
+1872
+1873
+1874
+1875
+1876
+1877
+1878
+1879
+1880
+1881
+1882
+1883
+1884
+1885
+1886
+1887
+1888
+1889
+
+
+
+                                                       35
+

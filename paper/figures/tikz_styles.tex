@@ -1,0 +1,43 @@
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds,
+  shapes.geometric,shapes.symbols,decorations.pathreplacing,patterns,matrix}
+\definecolor{OwnerBlue}{HTML}{285173}
+\definecolor{OwnerFill}{HTML}{EAF1F7}
+\definecolor{RewriteRed}{HTML}{8D3C35}
+\definecolor{RewriteFill}{HTML}{FAEEEA}
+\definecolor{CanaryGreen}{HTML}{29644D}
+\definecolor{CanaryFill}{HTML}{EAF4ED}
+\definecolor{TheoryPurple}{HTML}{574779}
+\definecolor{TheoryFill}{HTML}{F0ECF6}
+\definecolor{NeutralInk}{HTML}{444E59}
+\definecolor{NeutralFill}{HTML}{F1F3F5}
+
+\newlength{\AuditX}
+\setlength{\AuditX}{0.01\textwidth}
+\tikzset{
+  audit/base/.style={draw=NeutralInk, fill=NeutralFill, line width=.55pt,
+    rounded corners=2pt, minimum height=9mm, inner sep=2pt,
+    align=center, font=\footnotesize},
+  audit/owner/.style={audit/base, draw=OwnerBlue, fill=OwnerFill},
+  audit/rewrite/.style={audit/base, draw=RewriteRed, fill=RewriteFill},
+  audit/canary/.style={audit/base, draw=CanaryGreen, fill=CanaryFill},
+  audit/theory/.style={audit/base, draw=TheoryPurple, fill=TheoryFill},
+  audit/infra/.style={audit/base, rounded corners=0pt},
+  audit/panel/.style={font=\footnotesize\bfseries, anchor=west, inner sep=0pt},
+  audit/note/.style={font=\footnotesize, text=NeutralInk, inner sep=1pt, align=center},
+  audit/data/.style={-{Stealth[length=2mm]}, line width=.65pt, draw=NeutralInk,
+    shorten >=2pt, shorten <=2pt},
+  audit/check/.style={audit/data, dashed, draw=TheoryPurple},
+  audit/transform/.style={audit/data, densely dotted, draw=RewriteRed, line width=.9pt},
+  audit/keep/.style={audit/data, draw=CanaryGreen},
+  audit/edge/.style={font=\footnotesize, fill=white, inner sep=1pt, align=center}
+}
+\pgfplotsset{
+  compat=1.18,
+  auditaxis/.style={width=.94\columnwidth,height=46mm,scale only axis=false,
+    tick label style={font=\footnotesize},
+    label style={font=\footnotesize},
+    legend style={font=\footnotesize,draw=none},
+    axis line style={draw=NeutralInk},
+    grid=major,grid style={draw=NeutralFill},
+    clip=false}
+}

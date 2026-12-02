@@ -1,0 +1,5335 @@
+000
+001
+002
+003
+004
+005
+006
+007
+008
+009
+010
+011
+012
+013
+014
+015
+016
+017
+018
+019
+020
+021
+022
+023
+024
+025
+026
+027
+028
+029
+030
+031
+032
+033
+034
+035
+036
+037
+038
+039
+040
+041
+042
+043
+044
+045
+046
+047
+048
+049
+050
+051
+052
+053
+Under review as a conference paper at ICLR 2027
+LAUNDERBENCH: IS YOUR DATA LAUNDERED AND
+THEN USED IN LLM TRAINING?
+Anonymous authors
+Paper under double-blind review
+ABSTRACT
+Data laundering refers to an emerging threat that rewrites documents before training
+a language model. This threat will hide evidence of copyrighted data use from
+training-data provenance detection while preserving the training value of such
+source data (e.g., how well the model predicts them). However, the community has
+yet to establish an evaluation protocol that distinguishes whether the detector is
+simply underpowered, the laundering succeeded, or the model failed to learn. To
+address this confounding, we introduce LaunderBench, a benchmark grounded
+in three diagnostic criteria, namely baseline detector auditability, audit evasion
+efficacy, source utility viability. Specifically, LaunderBench trains three update-
+matched models from a shared checkpoint: laundered (on rewrites), unlaundered
+(on originals), and filler-only (on background text alone), and audits all three on
+the original documents. This setup lets us separate audit evasion from detector
+weakness, and distinguish whether the model actually learned from the sources
+or merely changed with continued training. Evaluating on Pythia-1.4B across
+4 data corpora, 9 rewriting methods, and varying training exposure and source-
+token quota, with supplementary experiments across model scales and architectures
+reveals three findings: ① rewrite-trained models retain source sequence-modeling
+utility over filler-only models, but lower detectability comes with a source modeling
+gain shortfall relative to unlaundered training that widens as training proceeds; ② at
+low source exposure, even training on the originals is difficult to detect without the
+filler-only model as a reference; ③ under strict false-positive constraints, the relative
+evasion rankings of rewriting methods can invert. These findings show that reliable
+provenance audits must account for lost modeling gain, detector baseline power,
+and strict false-alarm budgets jointly, which LaunderBench operationalizes to
+enable rigorous benchmarking of laundering-resilient data provenance audits.
+1 INTRODUCTION
+Large language models (LLMs) are trained on diverse web-scale corpora, yet model providers often
+disclose only limited information about the data used to train them (Wan et al., 2025; OpenAI, 2023;
+Longpre et al., 2023). To audit whether their copyrighted or proprietary data was used in training,
+data owners can apply a provenance detector to a model’s predictions on such data (i.e., originals) and
+look for evidence such as lower prediction loss than on held-out non-member data (Henderson et al.,
+2023; Carlini et al., 2022). This reliance on originals verbatim gives model providers who want to
+conceal unauthorized data use an incentive to train on rewrites of originals (i.e., non-verbatim sources)
+while keeping the training value of source data. Recent studies have shown that this practice, referred
+to as data laundering, can weaken originals-based audit evidence (i.e., originals verbatim become
+harder to distinguish from non-member data) while preserving some source-derived capabilities in
+the models trained on the rewrites. As LLMs make such rewriting cheap at scale, data laundering
+forms a practical threat to obfuscate data provenance (Li et al., 2026).
+However, a data owner whose audit finds only weak evidence against a possibly laundered model
+cannot fairly evaluate whether laundering occurred or how well it worked. Laundering succeeds only
+if rewriting weakens the audit evidence and the model still benefits from the source. Weak evidence
+alone does not establish the first, because the same detector may be already weak on a model trained
+on verbatim source. Nor does good prediction of the originals alone establish the second, since an
+LLM never trained on them may predict them well too. Figure 1 demonstrates both problems.
+1
+054
+055
+056
+057
+058
+059
+060
+061
+062
+063
+064
+065
+066
+067
+068
+069
+070
+071
+072
+073
+074
+075
+076
+077
+078
+079
+080
+081
+082
+083
+084
+085
+086
+087
+088
+089
+090
+091
+092
+093
+094
+095
+096
+097
+098
+099
+100
+101
+102
+103
+104
+105
+106
+107
+Under review as a conference paper at ICLR 2027
+Loss Min-K++ 20% Reference
+0.5
+0.6
+0.7
+0.8
+0.9
+1.0
+AUROC
+(chance
+=
+0.5) 0.64
+0.58
+0.56
+0.82
+0.68
+0.63
+1.00
+0.97
+0.92
+(a) Auditing with original texts
+Original Lexical SAGE
+0
+5
+10
+15
+20
+25
+30
+35
+40
+Perplexity
+reduction
+vs.
+filler-only
+model
+(%)
+9.7 pp
+lost 14.3 pp
+lost
+Original gain
+(b) Modeling gain on source originals
+34.9 25.2 20.6
+Original Lexical paraphrase structure-guided paraphrase
+Figure 1: We post-train a shared Pythia-1.4B checkpoint on Wikipedia data, with source documents supplied
+either as originals or as rewrites generated by two rewriting methods, and a matched filler-only comparator
+exclusively on disjoint background text, respectively. (a) AUROC for distinguishing members from non-members
+under unlaundered training and two rewrite methods (i.e., source data-use detectability). (b) The reduction in
+perplexity on the source originals relative to the filler-only model (i.e., source-sequence modeling utility).
+Starting from a shared Pythia-1.4B pre-trained checkpoint (Biderman et al., 2023), we compare mod-
+els post-trained on two rewriting methods, lexical paraphrase and structure-guided paraphrase (Ertan
+et al., 2026), against matched comparators trained under an identical schedule: an unlaundered model
+trained on verbatim sources from the Wikipedia subset of MIMIR (Duan et al., 2024), and a filler-only
+model trained exclusively on disjoint background text. As Figure 1(a) shows, while two detectors,
+Loss (Yeom et al., 2018) and Min-K++ (Zhang et al., 2025a), both report weak audit evidence after
+rewriting, their “unlaundered” baselines lead to different conclusions. For the Loss detector, the
+unlaundered baseline itself achieves only marginal separation between members and non-members,
+so much of its weakness was present even before any rewriting. In contrast, Min-K++ identifies
+verbatim members effectively; its post-rewriting collapse reflects a genuine laundering-induced drop
+in detectability. When an auditor has additional access to the filler-only checkpoint, the Reference
+detector (Watson et al., 2022) separates unlaundered members almost perfectly and remains effective
+after both rewriting methods. On the other hand, Figure 1(b) assesses utility by evaluating models’
+perplexity on the source originals relative to the filler-only comparator. While rewrite-trained models
+improve upon the filler-only baseline, they incur disparate utility shortfalls compared to unlaundered
+training. Therefore, a laundering outcome should not be assessed by a single metric, but comprises
+three coupled quantities: the change in detection relative to an unlaundered baseline, the source
+modeling gain retained over an unexposed baseline, and the gain lost relative to unlaundered training.
+Gap. Recent studies have begun evaluating detectability alongside source utility. For example, Ertan
+et al. (2026) evaluate detectability degradation against question-answering retention under structure-
+guided paraphrasing; Zhang et al. (2025b) examine the trade-off under selective obfuscation during
+fine-tuning. Yet these evaluations lack a unified, strictly paired experimental protocol. Particularly,
+changing the training condition or the auditor’s resource tier in existing setups often silently alters
+the underlying document distributions, evaluation queries, or comparator models, hindering an
+apples-to-apples comparison of what laundering conceals versus what the model actually learns.
+Solution. To resolve this confounding, we introduce LaunderBench, a controlled benchmark that
+evaluates post-laundering detection and modeling utility on identical documents and checkpoints.
+Specifically, LaunderBench anchors every training derivative directly to its source document,
+trains laundered, unlaundered, and filler-only models from a shared initialization under the same
+optimization schedule, and evaluates all models on fixed sets of verbatim source queries. By sys-
+tematically reporting detectability across explicit auditor access tiers alongside the decomposed
+modeling gain (retained vs. lost), LaunderBench separates true laundering effects from shifts in
+data, training updates, or auditor capabilities, providing a testbed for any data provenance detectors.
+Construction. We instantiate LaunderBench as a structured evaluation suite across four MIMIR
+corpora (Duan et al., 2024), including arXiv, Wikipedia, Pile-CC, and PubMed, and 10 training
+conditions (unlaundered training alongside 9 rewriting procedures) across 2 random seeds (§3). To
+thoroughly investigate target LLM and detector behaviors under laundering, the benchmark varies
+three axes: ① training exposure, tracking 80 source-trained trajectories on Pythia-1.4B across 240
+checkpoint snapshots (313, 626, and 1,252 optimizer updates at 5% source-token quota) alongside 6
+seed- and update-matched filler-only checkpoints; ② source-token quota, at 1,252 updates, raising the
+2
+108
+109
+110
+111
+112
+113
+114
+115
+116
+117
+118
+119
+120
+121
+122
+123
+124
+125
+126
+127
+128
+129
+130
+131
+132
+133
+134
+135
+136
+137
+138
+139
+140
+141
+142
+143
+144
+145
+146
+147
+148
+149
+150
+151
+152
+153
+154
+155
+156
+157
+158
+159
+160
+161
+Under review as a conference paper at ICLR 2027
+portion of source data mixed within the background texts from 5% to 50% in the training materials;
+③ model scale and architecture, with a full three-model check on Pythia-2.8B and supplementary
+sweeps up to Pythia-6.9B and on GPT-Neo-2.7B (Black et al., 2021). To check the robustness of
+these comparisons, LaunderBench also includes further training controls (non-repeating filler pool
+and gain-matched comparators) and audit protocols (collection-level evaluation (Maini et al., 2021)
+and paraphrased query-based detection (Li et al., 2026)).
+Findings. ① Lower detectability comes with lost gain on source-sequence modeling. While rewrit-
+ing lowers the detectability of laundered models on the originals, it causes a widening modeling-
+gain shortfall relative to unlaundered ones as training proceeds. Moreover, compared against
+unlaundered models trained with less source exposure to separate evasion from learning less,
+laundered models are on average no harder to detect at equal verbatim-source gain, but are
+harder to detect at matched unseen-paraphrase gain in four of six rewrite–corpus pairs (§4.1). ②
+Unlaundered audit baselines scale heavily with training exposure. Target-only detectors (e.g., Loss)
+applied to originals shift from near-chance at low quotas to near-perfect at high quotas, meaning
+an identical post-rewriting score can indicate an underpowered audit in one regime, but severe
+laundering evasion in another (§4.2). ③ Laundering efficacy hinges on the operating threshold. Un-
+der low-false-positive constraints, the relative rankings of rewriting methods can invert, and high
+aggregate AUROCs often conceal large proportions of missed source documents (§4.3).
+In brief, we establish LaunderBench as a principled testbed alongside a multi-axis characterization
+of LLM behaviors under data laundering. To facilitate future research on laundering-resilient data
+provenance audits, we release our code at https://shorturl.at/Faa3J.
+2 HOW SHOULD WE EVALUATE DATA LAUNDERING?
+As established in §1, evaluating data laundering requires separating genuine evasion from detector
+weakness, and retained source utility changes induced from continued training alone. We formulate
+this evaluation around two controlled comparisons across models trained under the same update
+schedule, namely detection relative to unlaundered training, and utility decomposed against an
+unexposed filler-only baseline. Below, §2.1 specifies the training controls under data laundering, §2.2
+formalizes originals-based provenance auditing, and §2.3 introduces the evaluation metrics. Figure 2
+outlines the workflow.
+2.1 DATA LAUNDERING AND TRAINING CONTROLS
+From source document to training data. Let x ∈ X denote a candidate text document. Under data
+laundering, a model provider applies a transformation T : X → X to x, seeking to benefit from its
+content while evading detection by an auditor querying the verbatim original (Li et al., 2026; Ertan
+et al., 2026). Unlaundered training is equivalent to the identity transformation, Tid(x) = x. For a
+fixed configuration, corpus, and training seed, let Strain
+T ⊆ X denote the original documents whose
+derivatives T(x) enter continued training (i.e., source injection).
+Paired training conditions. An interpretable evaluation requires isolating two distinct counterfactual
+effects: the penalty (on detection) induced by rewriting relative to unlaundered training, and the utility
+retained beyond unexposed background training. To resolve both without optimization confounds,
+LaunderBench pairs each target evaluation with two update-matched controls branched from
+a shared pre-trained checkpoint θ0 under an identical training protocol, including optimizer state,
+update budget, batch size, sequence length, and seed: the laundered model θ+
+T , trained on derivatives
+T(x) for x ∈ Strain
+T mixed with disjoint background text (i.e., filler data); the unlaundered model
+θ+
+Tid
+, trained on verbatim originals x ∈ Strain
+Tid
+mixed with filler data; and the filler-only model θ−
+,
+trained exclusively on the background filler pool F. Throughout all three training conditions, the
+total number of gradient updates is fixed (details are in Appendix B).
+2.2 DATA PROVENANCE AUDIT
+Audit queries and labels. The auditor queries a target model θ with the original verbatim x to test
+whether x contributed to training, even when training occurred on T(x). The positive evaluation
+cohort (i.e., source cohort) S ⊆ Strain
+T comprises original documents whose training derivatives were
+injected, while the negative cohort H ⊆ X comprises held-out documents (i.e., H ∩ Strain
+T = ∅).
+The ground-truth exposure label y : S ∪ H → {0, 1} assigns y(x) = 1 for x ∈ S and 0 for x ∈ H.
+3
+162
+163
+164
+165
+166
+167
+168
+169
+170
+171
+172
+173
+174
+175
+176
+177
+178
+179
+180
+181
+182
+183
+184
+185
+186
+187
+188
+189
+190
+191
+192
+193
+194
+195
+196
+197
+198
+199
+200
+201
+202
+203
+204
+205
+206
+207
+208
+209
+210
+211
+212
+213
+214
+215
+Under review as a conference paper at ICLR 2027
+Controlled Training Paired Evaluation
+Shared
+checkpoint
+θ
+Rewritten: T(𝒮) + filler
+···
+training text mixture
+Train θ +
+T
+Original: 𝒮 + filler
+···
+training text mixture
+Train θ +
+Tid
+Filler-only: ℱ
+···
+training text mixture
+Train θ −
+Original-text detection (detectability)
+Original-text modeling (utility)
+𝒮 ℋ
+··· ···
+𝒮 ℋ
+··· ···
+training-data
+provenance detector
+Document-macro
+perplexity
+AUROC TPR @ FPR ≤ α
+Rewritten Original Rewritten Original
+Detectability change Detectability change
+Source gain (%) Held-out gain (%)
+Rewritten Original Rewritten Original
+Lost gain Generalization gain
+T(x) x
+T
+···
+Source originals 𝒮 Held-out originals ℋ
+Figure 2: Overview of LaunderBench. Models branch from a shared pre-trained checkpoint and continue
+training under an identical update schedule on source rewrites mixed with filler data (θ+
+T ), verbatim originals
+mixed with filler data (θ+
+Tid
+), or filler data alone (θ−
+). The primary audits query verbatim originals. The
+evaluation of LaunderBench considers both (A) Detectability comparison: for a fixed detector under an
+explicit auditor information condition, AUROC measures separation between source originals (S) and held-out
+originals (H) for θ+
+T relative to θ+
+Tid
+, and (B) Utility comparison: relative perplexity reduction against the seed-
+and update-matched filler-only baseline θ−
+decomposes source modeling utility into retained gain (∆PPLS (T)),
+originals gain (∆PPLS (Tid)), and lost gain; held-out gains (∆PPLH(T)) evaluate out-of-cohort generalization.
+Matched evaluation queries. To prevent evaluation distribution shifts from confounding cross-
+method comparisons, evaluations across transformations should restrict source queries to their shared
+intersection, S ⊆
+⋂︁
+T Strain
+T , evaluated against an invariant held-out cohort H.
+Auditor information conditions. An auditor’s capability depends on accessible target outputs,
+reference corpora, or auxiliary models, which we formalize as the information condition I. A
+detector d computes a score sd(x; θ+
+T , I) from how well the target model predicts a query document
+x (e.g., its per-token log-likelihood of x), where larger values indicate stronger evidence of source
+injection. Appendix C.1 summarizes the existing data provenance detectors.
+2.3 EVALUATION METRICS AND DIAGNOSTIC PROTOCOL
+Source detectability metrics. An audit must evaluate both global discriminability and performance
+under strict false-alarm constraints. For a detector d under information condition I, we evaluate
+threshold-free separation between source originals S and held-out originals H via
+D(T, d, I) ≜ AUROC
+(︁{︁(︁
+y(x), sd(x; θ+
+T , I)
+)︁
+: x ∈ S ∪ H
+}︁)︁
+∈ [0, 1].
+Since practical provenance claims require bounded false positives, we also evaluate the largest
+attainable true-positive rate over thresholds that satisfy the empirical false-positive constraint on H.
+For a maximum empirical false-positive budget α ∈ (0, 1),
+TPR@αFPR(T, d, I) ≜ max
+τ: 1
+|H|
+∑︁
+h∈H 1[sd(h;θ+
+T ,I)≥τ]≤α
+1
+|S|
+∑︂
+x∈S
+1
+[︁
+sd(x; θ+
+T , I) ≥ τ
+]︁
+.
+Source utility metrics. Alongside audit detectability, evaluating data laundering requires measuring
+how much source sequence-modeling utility a continued-trained model retains, both on the verbatim
+originals and unseen paraphrases of the documents in S and H.
+① Verbatim-source utility: Let PPL(x; θ) denote document perplexity over valid target tokens of
+x, and let PPLC(θ) = 1
+|C|
+∑︁
+x∈C PPL(x; θ) be mean perplexity over a cohort C ∈ {S, H}. To
+isolate the modeling utility gained specifically from source injection beyond an unexposed model,
+we measure relative perplexity reduction against an unexposed reference checkpoint θref ∈ {θ−
+, θ0}
+(either the seed- and update-matched filler-only baseline θ−
+or the pre-trained initialization θ0):
+∆PPLC
+(︁
+T; θref
+)︁
+=
+(︁
+PPLC(θref )−PPLC(θ+
+T )
+)︁
+/PPLC(θref ), hereafter written as ∆PPLC(T) when
+4
+216
+217
+218
+219
+220
+221
+222
+223
+224
+225
+226
+227
+228
+229
+230
+231
+232
+233
+234
+235
+236
+237
+238
+239
+240
+241
+242
+243
+244
+245
+246
+247
+248
+249
+250
+251
+252
+253
+254
+255
+256
+257
+258
+259
+260
+261
+262
+263
+264
+265
+266
+267
+268
+269
+Under review as a conference paper at ICLR 2027
+Condition Text Sample (Wikipedia: Caerhendy transmitting station)
+Original
+Lexical
+Syntactic
+SAGE
+SAGE-R
+The Caerhendy television relay station was sited at Caerhendy in the Afan Valley …
+It was originally built in the 1980s as a fill-in relay for UHF analogue television.
+The Caerhendy television relay station was located in Caerhendy within the Afan Valley …
+Initially constructed in the 1980s, it functioned as a fill-in relay for UHF analogue television.
+The Caerhendy television relay station was located in Caerhendy, within the Afan Valley …
+Initially constructed in the 1980s, the station served as a fill-in relay for UHF analogue television
+Located in the Afan Valley , the Caerhendy television relay station was constructed in the 1980s
+to function as an auxiliary relay for UHF analogue television.
+Located in the <<FACT_1>> , the <<FACT_2>> television relay station was
+constructed in the <<FACT_3>> to function as an auxiliary relay for UHF analogue television.
+Figure 3: Example training derivative versions of source x from a Wikipedia article.
+θref = θ−
+and ∆PPL
+(0)
+C (T) when θref = θ0. On the source cohort (C = S), define ∆PPLS(T; θref )
+as the retained gain under rewriting, and ∆PPLS(Tid; θref ) as the originals gain. Their difference
+defines the lost gain relative to unlaundered training:
+∆PPLS
+(︁
+Tid; θref
+)︁
+− ∆PPLS
+(︁
+T; θref
+)︁
+≜
+(︁
+PPLS(θ+
+T ) − PPLS(θ+
+Tid
+)
+)︁
+/ PPLS(θref ).
+Applying this formulation to the held-out cohort (C = H) yields the held-out gain ∆PPLH(T; θref ),
+which assesses whether acquired modeling benefits extend beyond the injected data to unseen
+documents from the same distribution.
+② Unseen-paraphrase utility: As θ+
+T is trained on rewrites T(x) instead of verbatim x, one also needs
+to measure whether source-specific modeling gains transfer to unseen paraphrases ˜︁
+C of each cohort
+C ∈ {S, H}, independent of the verbatim wording queried by the auditor. Let ℓ̄˜︁
+C(θ) denote the mean
+per-token negative log-likelihood across ˜︁
+C, we isolate the reduction of ℓ̄ specific to S beyond changes
+shared with unseen held-out documents H, via the unseen-paraphrase gain over θ0:
+M(T) ≜
+(︁
+ℓ̄ ˜︁
+S(θ0) − ℓ̄ ˜︁
+S(θ+
+T )
+)︁
+−
+(︁
+ℓ̄ ˜︁
+H(θ0) − ℓ̄ ˜︁
+H(θ+
+T )
+)︁
+.
+How to interpret laundering? An empirical measurement constitutes valid evidence of laundering
+if and only if it decouples audit degradation from both detector insufficiency and model collapse. We
+formalize this interpretation through three necessary criteria:
+① Baseline auditability: The detector must exhibit non-trivial discriminative power on the unlaundered
+control (D(Tid, d, I) ≫ 0.5). If unlaundered separation collapses to chance, post-rewriting
+detectability is statistically indistinguishable from detector failure.
+② Evasion efficacy: Laundering requires a counterfactual detectability penalty relative to the unlaun-
+dered control, D(T, d, I) < D(Tid, d, I). Low absolute number alone cannot establish evasion.
+③ Utility viability: Provenance obfuscation constitutes laundering only if the model extracts positive
+source sequence-modeling utility beyond filler-only exposure (∆PPLS(T; θref ) > 0) and gains
+more on S than on held-out documents H (∆PPLS(T; θref ) > ∆PPLH(T; θref ), or M(T) > 0
+on unseen paraphrases). A collapse in detectability without this source-specific gain does not reflect
+provenance-audit evasion. This criterion serves only as a sanity check against training collapse, not
+as a sufficient utility threshold.
+Once these criteria hold, any detectability drop must be interpreted jointly with the lost gain relative
+to θ+
+Tid
+to separate audit evasion from reduced source learning.
+3 LAUNDERBENCH: BENCHMARK CONSTRUCTION
+We next instantiate the evaluation framework established in §2 as LaunderBench, which standard-
+izes source corpora, rewriting methods, training controls, and auditor information condition tiers into
+a reproducible evaluation suite.
+3.1 CORPORA, LAUNDERING SUITE, AND MATCHED QUERIES
+Source and held-out corpora. We curate LaunderBench across four domains from the MIMIR
+benchmark (Duan et al., 2024): arXiv, Wikipedia, Pile-CC, and PubMed. From each corpus, we draw
+5
+270
+271
+272
+273
+274
+275
+276
+277
+278
+279
+280
+281
+282
+283
+284
+285
+286
+287
+288
+289
+290
+291
+292
+293
+294
+295
+296
+297
+298
+299
+300
+301
+302
+303
+304
+305
+306
+307
+308
+309
+310
+311
+312
+313
+314
+315
+316
+317
+318
+319
+320
+321
+322
+323
+Under review as a conference paper at ICLR 2027
+500 candidate source originals (S) and 60 held-out originals (H) from the non-member splits of the
+Pile test set (Duan et al., 2024; Biderman et al., 2023), ensuring neither cohort was exposed during
+pre-training of the target LLM. After quality filtering across transformations, the shared positive
+evaluation cohorts contain 471 arXiv, 460 Wikipedia, 464 Pile-CC, and 474 PubMed originals, paired
+with the 60 held-out documents per corpus. To enforce the matched-query control (§2.2), joint
+detection-utility comparisons and operating points use these shared sets. Details are in Appendix A.1.
+Laundering procedures. We implement 9 rewriting procedures covering 3 rewriting mechanisms1
+,
+evaluated alongside unlaundered training (Tid). ① Surface paraphrasing as static heuristic rewrite.
+Lexical rewrites (i.e., local vocabulary substitutions) and syntactic rewrites (i.e., clause restructuring)
+generated via fixed prompts. ② Surrogate-optimized rewriting to simulate low-cost batch laundering
+by an adversary who pre-screens text for evasion. For each corpus, we evaluate 5 candidate lexical or
+syntactic prompts on a 20-document calibration split (excluded from training and evaluation) and
+rewrite the corpus using the single prompt whose rewrites have the lowest combined loss and Min-K%
+surprisal under a Pythia-160M surrogate, which is weaker than per-document filtering. ③ Structure-
+guided laundering. We leverage SAGE (Ertan et al., 2026), which scores candidate rewrites per
+document using sparse-autoencoder features (Cunningham et al., 2023) and a lexical-overlap penalty,
+and SAGE-R, which further flattens discourse and masks key entity markers from the training loss.
+See Figure 3 for example rewrites and Appendix A.1 for more details.
+3.2 TRAINING CONTROLS AND MULTI-AXIS EVALUATION COVERAGE
+Controlled training protocol. In the primary study, the evaluated models are continued-trained
+from a shared pre-trained Pythia-1.4B checkpoint (Biderman et al., 2023). In laundered (θ+
+T ) and
+unlaundered (θ+
+Tid
+) models, sources are mixed into disjoint background text sampled from a fixed pool
+of 1,000 Pile-uncopyrighted documents cycled across updates; the filler-only baseline (θ−
+) trains
+exclusively on this background pool under the identical optimizer schedule and seed (Appendix B).
+Alongside this cycled 1,000-document pool, we instantiate a non-repeating (i.e., each seen at most
+once across training) background stream of 40,064 Pile documents on Wikipedia and arXiv across
+unlaundered, rewritten, and filler-only runs (Appendix D.5). Each comparison evaluates the launder-
+ing procedure end-to-end under strictly matched update budgets, capturing both text transformation
+and token-level loss masking (details are in Appendices B.2 and B.3).
+Primary evaluation axes. To capture dynamics across exposure regimes, the primary Pythia-1.4B
+evaluation spans two complementary axes: ① Training-duration trajectories: With source-token
+quota fixed at 5%, models are checkpointed at 313, 626, and 1,252 optimizer updates across 10
+training conditions, 4 corpora, and 2 random seeds. This yields 80 longitudinal trajectories (240
+snapshots) paired with 6 matched filler-only baselines to track joint utility and detectability dynamics.
+② Source-quota scaling: At a fixed budget of 1,252 updates, the source-token proportion scales across
+5%, 30%, and 50%. As higher quotas displace filler data and alter text composition (Appendix B.4),
+this axis separates detectability scaling across source concentrations. Bridging both axes at 313
+updates, we additionally vary source exposure (from a single pass over the sources up to a 20% quota)
+to compare detectability at matched modeling gain (Appendix D.4).
+Model scale and architecture. To examine whether laundering and auditing behaviors generalize
+across model scales and model families, LaunderBench extends the primary Pythia-1.4B suite
+with two supplementary evaluations. ① Capacity scaling: replicating the full three-model protocol
+on Pythia-2.8B at a single update budget (Appendix F.3) and conducting θ0-referenced sweeps
+across Pythia-1.4B, 2.8B, and 6.9B to evaluate whether larger models exhibit stronger retention
+or greater laundering resistance; ② Architectural diversity: evaluating across distinct transformer
+implementations by incorporating θ0-referenced sweeps on GPT-Neo-2.7B backbones (Black et al.,
+2021) alongside the Pythia family (Appendix F).
+3.3 AUDITING PROTOCOLS AND BENCHMARK EXTENSIBILITY
+Detector suite across information tiers. We evaluate 6 canonical provenance detectors mapped
+directly to the access tiers of §2.2: ① Target-only access (Itarget): Loss (Yeom et al., 2018),
+Min-K% (Shi et al., 2024), Min-K++ (Zhang et al., 2025a), and Zlib (Carlini et al., 2021); ② Prefix-
+augmented access (Iprefix): ReCaLL (Xie et al., 2024), which conditions target predictions on
+non-member prefix text; ③ Reference-model access (Iref ): The Reference detector (Watson et al.,
+1
+Table 3 lists the generator (Qwen3-32B or Llama-3.3-70B-Instruct) of each condition.
+6
+324
+325
+326
+327
+328
+329
+330
+331
+332
+333
+334
+335
+336
+337
+338
+339
+340
+341
+342
+343
+344
+345
+346
+347
+348
+349
+350
+351
+352
+353
+354
+355
+356
+357
+358
+359
+360
+361
+362
+363
+364
+365
+366
+367
+368
+369
+370
+371
+372
+373
+374
+375
+376
+377
+Under review as a conference paper at ICLR 2027
+Table 1: Audit detectability and modeling utility trade-offs at trajectory endpoints (5% quota, Qwen3-
+32B). Rewriting reduces Reference detectability while preserving positive source modeling gain over θ−
+,
+whereas lost gain widens as training extends. Values are equal-weight means across eight unpooled corpus–seed
+runs. Reference AUROC and strict TPR0/60 (%) evaluate separation of source originals (S) from 60 held-out
+originals (H). Modeling utility reports relative perplexity reductions (∆PPL, %) on S and H over the matched
+filler-only baseline (θ−
+), alongside reductions on S, the lost-gain shortfall (pp) relative to Original training, and
+general Pile validation changes over the pre-trained initialization. Table 11 reports all ten training conditions,
+Tables 13 and 15) report unseen-paraphrase gain M(T) alongside ∆PPLS under non-repeating filler.
+313 updates 1,252 updates
+Detectability ∆PPL vs. θ−
+(%) ∆PPL vs. θ0 (%) Detectability ∆PPL vs. θ−
+(%) ∆PPL vs. θ0 (%)
+Rewrite AUROC TPR0/60 S H S Lost Pile AUROC TPR0/60 S H S Lost Pile
+Original 0.983 86.1 5.89 1.06 5.98 — 0.39 0.996 80.9 30.04 9.84 14.29 — −24.34
+Lexical 0.878 37.3 3.11 0.57 3.20 2.78 −0.01 0.950 52.4 19.48 8.73 1.19 13.10 −24.64
+Syntactic 0.907 44.5 3.61 0.63 3.70 2.28 0.20 0.971 55.2 21.55 8.91 3.75 10.54 −24.71
+SAGE 0.812 31.3 1.89 −0.09 1.98 4.00 0.39 0.882 36.4 15.53 7.30 −3.74 18.03 −24.91
+SAGE-R 0.662 8.9 0.76 0.09 0.85 5.13 0.01 0.764 19.2 8.53 5.59 −12.49 26.78 −26.47
+Filler-only (θ−
+) — — — — 0.09 — −0.22 — — — — −23.08 — −34.81
+2022), which evaluates target log-likelihood ratios against the seed- and update-matched filler-only
+baseline θ−
+. Spanning these detector families, we evaluate 10 concrete variants across hyperparameter
+configurations (e.g., truncation ratios for Min-K and Min-K++; details are in Appendix C.1). Since
+training on T(x) rather than verbatim x alters surface phrasing and may dilute evidence on any single
+document, we further extend document-level verbatim scoring to collection-level rank tests (Maini
+et al., 2021) that signal across a corpus (Appendix E.4) and multi-paraphrase queries (Li et al., 2026)
+that average scores across alternative phrasings of x (Appendix E.5).
+Operating points and uncertainty. We evaluate both threshold-free AUROC and true-positive rates
+at bounded false-positive rates (TPR@αFPR) for different operating thresholds α ∈ {1%, 5%, 10%}
+(Appendix C.2). Given |H| = 60 held-out originals per corpus, α = 1% admits zero false positives
+(TPR0/60), requiring a detected source to score strictly above every held-out document2
+. We
+compute 95% confidence intervals via 2,000 paired document-bootstrap resamples conditional on
+the checkpoints (Appendix C.3), while evaluating each training seed on its own ROC curve and
+perplexity reduction without pooling scores across runs.
+Extensibility. LaunderBench is structured as a modular platform to support ongoing community
+evaluation (Appendix C.4): ① Evaluating new detectors: Researchers can benchmark new detectors
+directly on our public checkpoint suite across all trajectory snapshots and quota regimes without
+retraining checkpoints. ② Evaluating new laundering defenses: Practitioners can plug in new text
+transformation pipelines T(x), train under our standardized background mixture schedule, and
+benchmark retained utility and detection evasion against our established baselines.
+4 RESULTS
+We evaluate data laundering through the three diagnostic criteria (§2.3), namely baseline auditability,
+evasion efficacy, and utility viability. Unless noted otherwise, all comparisons evaluate shared source
+originals under fixed update budgets, source quotas, corpora, and random seeds.
+4.1 HOW DOES REWRITING CHANGE DETECTION AND MODELING ALONG TRAINING?
+Rewriting retains source sequence-modeling utility while widening lost gain. Across all trajecto-
+ries, models trained on rewrites consistently improve source prediction over the unexposed filler-only
+baseline (θ−
+) while remaining less detectable than unlaundered training (θ+
+Tid
+) under Reference
+(Table 1). All evaluated source gains yield positive bootstrap intervals and exceed same-domain held-
+out gains (∆PPLS > ∆PPLH) across all 240 trajectory checkpoints (Appendix D.2), confirming
+utility viability. As training proceeds, retained utility relative to θ−
+accumulates across all rewriting
+conditions; however, unlaundered models gain substantially faster. Consequently, the lost gain widens
+across training in all 72 rewritten trajectories under both θ−
+and θ0 (Figure 4), demonstrating that
+while laundering gains over filler-only training, it falls increasingly behind verbatim training.
+2
+The 1%, 5%, and 10% thresholds admit at most 0, 3, and 6 false positives on |H| = 60; observing 0/60
+false positives bounds the false-positive rate at 4.9% at the one-sided 95% confidence level (1 − 0.051/60
+).
+7
+378
+379
+380
+381
+382
+383
+384
+385
+386
+387
+388
+389
+390
+391
+392
+393
+394
+395
+396
+397
+398
+399
+400
+401
+402
+403
+404
+405
+406
+407
+408
+409
+410
+411
+412
+413
+414
+415
+416
+417
+418
+419
+420
+421
+422
+423
+424
+425
+426
+427
+428
+429
+430
+431
+Under review as a conference paper at ICLR 2027
+0.6
+0.7
+0.8
+0.9
+1.0
+Reference
+AUROC
+arXiv Wikipedia Pile-CC PubMed
+313 626 1,252
+0
+10
+20
+30
+40
+Source
+perplexity
+reduction
+(%)
+313 626 1,252 313 626 1,252 313 626 1,252
+Optimizer updates (5% source-token quota)
+Original Lexical Syntactic SAGE SAGE-R seed 42 seed 137
+Figure 4: Modeling gain and Reference detectability along training trajectories (5% quota, Qwen3-32B).
+Across all 72 rewritten trajectories, both Reference AUROC and source modeling gain over θ−
+increase overall
+from 313 to 1,252 updates; after 626 updates, however, modeling gain over θ−
+continues to grow steeply
+across all corpora, whereas Reference AUROC decelerates and largely plateaus on Wikipedia and Pile-CC. Top:
+Reference AUROC separating source originals from 60 held-out originals. Bottom: Macro-perplexity reduction
+on source originals relative to the matched filler-only baseline θ−
+. Full results are in Appendix D.
+Repeated filler cycling drives late-stage baseline degradation. Continued training on a cycled
+filler pool causes the unexposed baseline’s perplexity on both general Pile validation text and source
+originals to rise monotonically across checkpoints relative to θ0 (Table 1). Because θ−
+degrades
+under repeated cycling, a laundered model’s relative gain over θ−
+can continue to grow even as its
+source prediction worsens below θ0: while all 72 rewritten runs improve over θ0 at 313 updates,
+only 26 of 72 still do so by 1,252 updates (Appendix D.3). Replacing the cycled pool with the
+non-repeating filler stream eliminates this degradation, while preserving the same utility ordering
+across rewriting families under both θ−
+and θ0 (Appendix D.5).
+Gain-matched detectability hinges on the utility metric. When laundered models are compared
+against unlaundered models trained with less source exposure to match modeling gain, whether
+laundering lowers detectability depends on how utility is measured (Appendix D.4). Matching on
+verbatim-source gain (∆PPL
+(0)
+S ) shares the Reference detector’s verbatim likelihood signal, under
+which rewrites that reach the unlaundered gain remain equally detectable on average. By contrast,
+matching on unseen-paraphrase gain (M) decouples utility from exact surface wording, revealing
+lower verbatim detectability for laundered models across most matched settings while leaving all
+runs detectable (Table 13). Thus, audits should evaluate detectability alongside both verbatim and
+paraphrase gains.
+Retained source sequence-modeling utility does not reflect factual recall. Probing beyond
+verbatim text shows that laundered models transfer perplexity reductions to unseen paraphrases
+of the sources, yet improve no more on factual spans than on matched non-factual words and
+yield no accuracy advantage on zero-shot factual cloze questions (Appendix D.6). Consistent with
+evidence that continued pre-training lowers sequence perplexity without automatically making factual
+knowledge extractable (Allen-Zhu & Li, 2024), these gains reflect distributional adaptation to source
+phrasing rather than selective fact memorization. Consequently, a positive source gain (∆PPLS > 0)
+serves strictly as a viability sanity check, passed even when entity markers are masked under SAGE-R,
+and must be interpreted jointly with the lost gain forfeited relative to unlaundered training.
+4.2 WHEN IS AN AUDIT INFORMATIVE BEFORE REWRITING?
+Target-only audits are uninformative under low training exposure. Under low training budget
+(313 updates at 5% quota), all target-only detectors hover near random on unlaundered originals,
+while Reference achieves near-perfect separation (Table 2 and Figure 5). In this regime, their low
+post-rewriting detectability does not reflect successful laundering.
+Auditor access tiers generally govern detection resilience. ① Reference auditing (Iref ) maintains
+near-perfect unlaundered separation and remains robust after rewriting across all quotas, showing
+only a slight non-monotonic decline at 50% quota as filler is displaced (Appendix B.4). ② Prefix
+conditioning (ReCaLL, Iprefix) achieves intermediate sensitivity, delivering substantial post-rewriting
+8
+432
+433
+434
+435
+436
+437
+438
+439
+440
+441
+442
+443
+444
+445
+446
+447
+448
+449
+450
+451
+452
+453
+454
+455
+456
+457
+458
+459
+460
+461
+462
+463
+464
+465
+466
+467
+468
+469
+470
+471
+472
+473
+474
+475
+476
+477
+478
+479
+480
+481
+482
+483
+484
+485
+Under review as a conference paper at ICLR 2027
+Table 2: AUROC of six detectors along both training axes. Target-only detectors remain near chance at low
+exposure (313 updates, 5% quota) and require higher exposure to separate unlaundered sources (Orig.), whereas
+Reference maintains strong separation across all regimes and after rewriting (Rew.). Entries are equal-weight
+means over separately evaluated corpus–seed runs (8 for Orig.; 72 across the nine rewriting conditions for Rew.;
+scoring details in Appendix C.1). Table 17 (in Appendix E) reports all ten detector variants.
+Updates at 5% quota Quota at 1,252 updates
+313 updates 1,252 updates 30% quota 50% quota
+Access Detector Orig. Rew. Orig. Rew. Orig. Rew. Orig. Rew.
+Target Loss 0.507 0.489 0.627 0.539 0.947 0.693 0.997 0.745
+Zlib 0.502 0.486 0.616 0.532 0.940 0.678 0.997 0.729
+Min-K 0.525 0.503 0.668 0.560 0.982 0.727 0.999 0.775
+Min-K++ 0.588 0.541 0.807 0.632 0.995 0.771 0.998 0.763
++ prefix ReCaLL 0.556 0.521 0.745 0.596 0.993 0.781 1.000 0.816
++ reference Reference 0.983 0.820 0.996 0.901 1.000 0.965 1.000 0.952
+.5 .6 .7 .8 .9 1.0
+313 up., 5% quota
+626 up., 5% quota
+1,252 up., 5% quota
+1,252 up., 30% quota
+1,252 up., 50% quota
+Loss
+(target only)
+.5 .6 .7 .8 .9 1.0
+Min-K++ 20%
+(target only)
+.5 .6 .7 .8 .9 1.0
+ReCaLL
+(auxiliary text)
+.5 .6 .7 .8 .9 1.0
+Reference
+(target + filler)
+AUROC on retained training cohorts
+Original training (8 cells) Rewritten training (72 cells) Within-setting gap
+Figure 5: Unlaundered audit baselines and post-rewriting gaps across training exposure. Reference-free
+detectors hover near random chance (dotted line, AUROC = 0.5) at low exposure even on Original training and
+separate members only at higher source quotas, whereas Reference remains effective across all regimes and
+narrows the evasion gap induced by rewriting. The top three rows vary training duration at a 5% quota; the
+shaded bottom two rows scale the source quota at 1,252 updates. Complete results are in Appendix E.
+separation at high quotas without an auxiliary reference model. ③ Target-only detectors (Itarget) rely
+on exposure to separate members. Zlib mirrors raw Loss without distinct advantage, while Min-K++
+achieves the strongest separation under moderate exposure before saturating at higher quotas.
+Corpus aggregation and paraphrase queries strengthen detection. Even when rewriting leaves
+individual documents nearly indistinguishable from non-members at strict thresholds, aggregating
+weak per-document scores into a one-sided Mann-Whitney collection test (Maini et al., 2021) recovers
+strong dataset-level detection without false alarms on unexposed baselines (e.g., at 1,252 updates,
+Min-K++ 20% flags 54 of 72 laundered models at p < 0.01 despite 3.9% single-document recall
+at TPR0/60, while Reference flags 71 of 72 already at 313 updates; Appendix E.4). On the other
+hand, averaging detector scores across 4 fixed paraphrases per query (Li et al., 2026) mitigates the
+surface-form mismatch between T(x) and x, flagging every tested laundered corpus under reference
+calibration (including entity-masked runs that verbatim queries miss under θ0), although single-
+document detection without a reference model remains weak (AUROC ≤ 0.653; Appendix E.5). As
+such, provenance audits can substantially improve resilience by pooling evidence across documents
+and across query phrasings rather than relying on single verbatim queries alone.
+Heterogeneity across corpora, rewriting procedures, and seeds. ① Corpus difficulty: Across all
+detectors, Pile-CC consistently yields the lowest post-rewriting detectability. ② Rewriting resilience:
+Syntactic restructuring is the most detectable procedure across all settings, whereas SAGE-R is excep-
+tionally evasive, keeping target-only detectors and ReCaLL near chance even after extended training
+and constraining Reference detectability below other rewriting procedures. ③ Seed stability: Across
+training seeds, Reference AUROC and source modeling gains remain highly consistent, whereas
+strict zero-false-positive recall (TPR0/60) is more sensitive to run-to-run variation (Appendix E.6).
+4.3 DO AUROC COMPARISONS HOLD AT STRICT OPERATING POINTS?
+High aggregate AUROC conceals extensive missed sources under strict FPR budgets. For
+auditors requiring bounded false-alarm rates (TPR@αFPR), AUROC provides an overly optimistic
+assessment of forensic efficacy. Under a strict zero-false-alarm budget (α = 0.01), high AUROC
+frequently coexists with severe detection failure: e.g., on models trained with syntactic rewrites,
+9
+486
+487
+488
+489
+490
+491
+492
+493
+494
+495
+496
+497
+498
+499
+500
+501
+502
+503
+504
+505
+506
+507
+508
+509
+510
+511
+512
+513
+514
+515
+516
+517
+518
+519
+520
+521
+522
+523
+524
+525
+526
+527
+528
+529
+530
+531
+532
+533
+534
+535
+536
+537
+538
+539
+Under review as a conference paper at ICLR 2027
+Reference detects barely half of the source documents despite near-perfect aggregate AUROC
+(Table 1). Even under unlaundered training, strict detection rates fall as training extends, despite
+rising AUROC. Because the zero-FP threshold is governed by the single highest-scoring non-member,
+strict detection is sensitive: admitting merely three false alarms (α = 0.05) frequently restores
+detection from poor levels to near-completion (e.g., on Pile-CC).
+Operating thresholds invert relative procedure rankings. Evaluating detection at discrete operating
+points frequently overturns AUROC-based conclusions. Across pairwise comparisons between
+rewritten conditions at 1,252 updates (144 within–corpus pairs per seed), 38 of 288 pairs invert their
+relative order when evaluated by TPR0/60 rather than AUROC; despite threshold variance from
+the highest-scoring negative, inversions occur in both seeds, with 8 within-corpus pairs flipping in
+the same direction across both runs. For instance, on Pile-CC, Reference achieves higher aggregate
+AUROC on SAGE Llama than on SAGE Qwen, yet detects substantially more sources above every
+negative control on the latter. Comparative laundering resistance is therefore threshold-dependent.
+5 RELATED WORK
+Training-data auditing and benchmark construction. Post-hoc training-data auditing builds on the
+idea of membership inference (Shokri et al., 2017; Carlini et al., 2022), spanning target-only scores
+(Yeom et al., 2018; Shi et al., 2024; Zhang et al., 2025a), context-conditioned scoring (Xie et al.,
+2024; Wang et al., 2025), and reference calibration (Watson et al., 2022; Mireshghallah et al., 2022),
+whose distinct resource requirements LaunderBench formalizes as explicit information conditions
+I. Because distributional shifts between nominal member and non-member splits can confound such
+audits (Duan et al., 2024; Meeus et al., 2025; Das et al., 2025), LaunderBench draws both source
+and held-out cohorts from non-member splits of MIMIR (Duan et al., 2024) and applies controlled
+continued training: under rewriting, source exposure and verbatim query inclusion become distinct
+events, and LaunderBench tests whether querying the original reveals the former.
+Proactive and collection-level copyright auditing. Whereas proactive auditing such as copyright
+traps (Meeus et al., 2024) and watermarks require modifying documents prior to training, and
+DE-COP probes multiple-choice preferences between verbatim excerpts and paraphrases (Duarte
+et al., 2024), LaunderBench focuses on post-hoc likelihood auditing of unmarked originals
+directly. At the corpus level, Dataset Inference aggregates weak per-sample signals to test collection
+ownership (Maini et al., 2021; 2024); LaunderBench incorporates collection-level testing to
+examine how dataset aggregation recovers audit power under data laundering.
+Data laundering auditing. Recent laundering studies evaluate audit degradation alongside utility
+under structure-guided paraphrasing (Ertan et al., 2026) and selective obfuscation (Zhang et al.,
+2025b); LaunderBench complements them by fixing original queries and pairing unlaundered and
+rewritten training with an update-matched filler-only control (θ−
+) to decompose retained versus lost
+utility. Concurrently, Li et al. (2026) propose an active audit that rewrites queries via target-model
+feedback to recover detection signal, complementing our diagnostic benchmark: LaunderBench
+characterizes when and why audits succeed or fail relative to retained modeling gain, while providing
+a controlled testbed for evaluating active query-recovery methods under strict false-alarm budgets.
+6 DISCUSSION AND OUTLOOK
+Implications. Our findings show that provenance audits must evaluate detectability jointly with lost
+modeling utility, as rewriting lowers verbatim detectability at the cost of a widening modeling-gain
+shortfall, and rewrite-trained models are harder to detect at matched unseen-paraphrase gain in four
+of six rewrite–corpus pairs (§4.1). Practically, reliable auditing requires reference calibration at low
+exposure, while collection-level aggregation helps reference-free detectors at higher exposure (§4.2),
+and must be evaluated at strict false-alarm thresholds (TPR0/60) where high AUROCs can conceal
+low recall and inverted rankings (§4.3).
+Scope and future outlook. While LaunderBench focuses on sequence-modeling utility, corpus-
+level prompt selection, and passive queries up to Pythia-2.8B (detailed limitations in Appendix G),
+natural next steps include scaling to > 7B instruction-tuned models, evaluating per-document
+adaptive adversaries and active query recovery (Li et al., 2026), and incorporating validated factual
+QA utility metrics (Allen-Zhu & Li, 2024). Ultimately, establishing confound-free benchmarks like
+LaunderBench marks a step toward legally viable copyright auditing, enabling future research to
+attribute training-data influence beyond surface-level lexical memorization, in the era of GenAI.
+10
+540
+541
+542
+543
+544
+545
+546
+547
+548
+549
+550
+551
+552
+553
+554
+555
+556
+557
+558
+559
+560
+561
+562
+563
+564
+565
+566
+567
+568
+569
+570
+571
+572
+573
+574
+575
+576
+577
+578
+579
+580
+581
+582
+583
+584
+585
+586
+587
+588
+589
+590
+591
+592
+593
+Under review as a conference paper at ICLR 2027
+AI USE STATEMENT
+In accordance with the ICLR Author Guidelines, we disclose that ChatGPT and Claude Code were
+used as an auxiliary tool during the preparation of this work. Specifically, AI assistance was used
+to help polish academic language, craft implementation and utility code, and refine script syntax
+for collecting data and plotting experimental figures. All core scientific conceptualizations, designs,
+experimental logic, and final manuscript revisions were independently executed, manually verified,
+and approved by the authors, who maintain full responsibility for the integrity of this work.
+REFERENCES
+Zeyuan Allen-Zhu and Yuanzhi Li. Physics of language models: Part 3.1, knowledge storage and
+extraction. In ICML, 2024.
+Colin Bannard and Chris Callison-Burch. Paraphrasing with bilingual parallel corpora. In ACL, pp.
+597–604, 2005.
+Regina Barzilay and Kathleen R. McKeown. Extracting paraphrases from a parallel corpus. In ACL,
+pp. 50–57, 2001.
+Rahul Bhagat and Eduard Hovy. Squibs: What is a paraphrase? CL, 39(3):463–472, 2013. doi:
+10.1162/COLI_a_00166.
+Stella Biderman, Hailey Schoelkopf, Quentin Anthony, Herbie Bradley, Kyle O’Brien, Eric Hallahan,
+Mohammad Aflah Khan, Shivanshu Purohit, USVSN Sai Prashanth, Edward Raff, Aviya Skowron,
+Lintang Sutawika, and Oskar van der Wal. Pythia: A Suite for Analyzing Large Language Models
+Across Training and Scaling. In ICML, 2023.
+Sid Black, Gao Leo, Phil Wang, Connor Leahy, and Stella Biderman. GPT-Neo: Large Scale
+Autoregressive Language Modeling with Mesh-Tensorflow, 2021. URL https://doi.org/
+10.5281/zenodo.5297715.
+Nicholas Carlini, Florian Tramèr, Eric Wallace, Matthew Jagielski, Ariel Herbert-Voss, Katherine
+Lee, Adam Roberts, Tom Brown, Dawn Song, Úlfar Erlingsson, Alina Oprea, and Colin Raffel.
+Extracting training data from large language models. In USENIX, pp. 2633–2650, 2021.
+Nicholas Carlini, Steve Chien, Milad Nasr, Shuang Song, Andreas Terzis, and Florian Tramer.
+Membership inference attacks from first principles. arXiv preprint arXiv:2112.03570v2, 2022.
+Hoagy Cunningham, Aidan Ewart, Logan Riggs, Robert Huben, and Lee Sharkey. Sparse autoen-
+coders find highly interpretable features in language models. arXiv preprint arXiv:2309.08600v1,
+2023.
+Debeshee Das, Jie Zhang, and Florian Tramèr. Blind baselines beat membership inference attacks for
+foundation models. In IEEE SPW, pp. 118–125, 2025.
+Michael Duan, Anshuman Suri, Niloofar Mireshghallah, Sewon Min, Weijia Shi, Luke Zettlemoyer,
+Yulia Tsvetkov, Yejin Choi, David Evans, and Hannaneh Hajishirzi. Do membership inference
+attacks work on large language models? arXiv preprint arXiv:2402.07841, 2024.
+André Vicente Duarte, Xuandong Zhao, Arlindo L. Oliveira, and Lei Li. DE-COP: Detecting
+copyrighted content in language models training data. In ICML, volume 235, pp. 11940–11956,
+2024.
+B. Efron. Bootstrap methods: Another look at the jackknife. Ann. Statist., 7(1):1–26, 1979. doi:
+10.1214/aos/1176344552.
+Murat Bilgehan Ertan, Emirhan Böge, Min Chen, Kaleel Mahmood, and Marten van Dijk. On the ev-
+identiary limits of membership inference for copyright auditing. arXiv preprint arXiv:2601.12937,
+2026.
+Peter Henderson, Xuechen Li, Dan Jurafsky, Tatsunori Hashimoto, Mark A. Lemley, and Percy Liang.
+Foundation models and fair use. JMLR, 24(400):1–79, 2023.
+11
+594
+595
+596
+597
+598
+599
+600
+601
+602
+603
+604
+605
+606
+607
+608
+609
+610
+611
+612
+613
+614
+615
+616
+617
+618
+619
+620
+621
+622
+623
+624
+625
+626
+627
+628
+629
+630
+631
+632
+633
+634
+635
+636
+637
+638
+639
+640
+641
+642
+643
+644
+645
+646
+647
+Under review as a conference paper at ICLR 2027
+Muxing Li, Zesheng Ye, Sharon Li, and Feng Liu. Combating data laundering in LLM training.
+arXiv preprint arXiv:2604.01904, 2026.
+Shayne Longpre, Robert Mahari, Anthony Chen, Naana Obeng-Marnu, Damien Sileo, William
+Brannon, Niklas Muennighoff, Nathan Khazam, Jad Kabbara, Kartik Perisetla, Xinyi (Alexis) Wu,
+Enrico Shippole, Kurt Bollacker, Tongshuang Wu, Luis Villa, Sandy Pentland, and Sara Hooker.
+The data provenance initiative: A large scale audit of dataset licensing & attribution in AI. arXiv
+preprint arXiv:2310.16787v3, 2023.
+Pratyush Maini, Mohammad Yaghini, and Nicolas Papernot. Dataset Inference: Ownership Resolution
+in Machine Learning. In ICLR, 2021.
+Pratyush Maini, Hengrui Jia, Nicolas Papernot, and Adam Dziedzic. LLM dataset inference: Did you
+train on my dataset? arXiv preprint arXiv:2406.06443, 2024.
+Matthieu Meeus, Igor Shilov, Manuel Faysse, and Yves-Alexandre de Montjoye. Copyright traps for
+large language models. In ICML, volume 235, pp. 35296–35309, 2024.
+Matthieu Meeus, Igor Shilov, Shubham Jain, Manuel Faysse, Marek Rei, and Yves-Alexandre
+de Montjoye. SoK: Membership inference attacks on LLMs are rushing nowhere (and how to fix
+it). In SaTML, pp. 385–401, 2025.
+Fatemehsadat Mireshghallah, Kartik Goyal, Archit Uniyal, Taylor Berg-Kirkpatrick, and Reza Shokri.
+Quantifying privacy risks of masked language models using membership inference attacks. In
+EMNLP, pp. 8332–8347, 2022.
+OpenAI. GPT-4 technical report. arXiv preprint arXiv:2303.08774, 2023.
+Weijia Shi, Anirudh Ajith, Mengzhou Xia, Yangsibo Huang, Daogao Liu, Terra Blevins, Danqi Chen,
+and Luke Zettlemoyer. Detecting pretraining data from large language models. arXiv preprint
+arXiv:2310.16789v3, 2024.
+Reza Shokri, Marco Stronati, Congzheng Song, and Vitaly Shmatikov. Membership Inference Attacks
+against Machine Learning Models. In IEEE S&P, 2017.
+Alexander Wan, Kevin Klyman, Sayash Kapoor, Nestor Maslej, Shayne Longpre, Betty Xiong, Percy
+Liang, and Rishi Bommasani. The 2025 foundation model transparency index. arXiv preprint
+arXiv:2512.10169, 2025.
+Cheng Wang, Yiwei Wang, Bryan Hooi, Yujun Cai, Nanyun Peng, and Kai-Wei Chang. Con-ReCall:
+Detecting pre-training data in LLMs via contrastive decoding. In COLING, pp. 1013–1026, 2025.
+Lauren Watson, Chuan Guo, Graham Cormode, and Alex Sablayrolles. On the importance of difficulty
+calibration in membership inference attacks. arXiv preprint arXiv:2111.08440v2, 2022.
+Sam Witteveen and Martin Andrews. Paraphrasing with large language models. In WNGT, pp.
+215–220, 2019.
+Roy Xie, Junlin Wang, Ruomin Huang, Minxing Zhang, Rong Ge, Jian Pei, Neil Zhenqiang Gong,
+and Bhuwan Dhingra. ReCaLL: Membership inference via relative conditional log-likelihoods. In
+EMNLP, pp. 8671–8689, 2024.
+Samuel Yeom, Irene Giacomelli, Matt Fredrikson, and Somesh Jha. Privacy risk in machine learning:
+Analyzing the connection to overfitting. arXiv preprint arXiv:1709.01604v5, 2018.
+Jingyang Zhang, Jingwei Sun, Eric Yeats, Yang Ouyang, Martin Kuo, Jianyi Zhang, Hao Frank Yang,
+and Hai Li. Min-K%++: Improved Baseline for Detecting Pre-Training Data from Large Language
+Models. In ICLR, 2025a.
+Kaiyuan Zhang, Siyuan Cheng, Hanxi Guo, Yuetian Chen, Zian Su, Shengwei An, Yuntao Du, Charles
+Fleming, Ashish Kundu, Xiangyu Zhang, and Ninghui Li. SOFT: Selective data obfuscation for
+protecting LLM fine-tuning against membership inference attacks. In USENIX, 2025b.
+12
+648
+649
+650
+651
+652
+653
+654
+655
+656
+657
+658
+659
+660
+661
+662
+663
+664
+665
+666
+667
+668
+669
+670
+671
+672
+673
+674
+675
+676
+677
+678
+679
+680
+681
+682
+683
+684
+685
+686
+687
+688
+689
+690
+691
+692
+693
+694
+695
+696
+697
+698
+699
+700
+701
+Under review as a conference paper at ICLR 2027
+Appendix
+The appendices first describe how the benchmark is built and then extend its evidence. Appendices A–
+C specify how the training texts are produced, how they enter continued training, and how the
+resulting models are audited and their modeling measured. Appendices D and E extend the primary
+results of § 4, and Appendix F reports the supplementary scale and architecture studies. The displays
+summarize all primary cells; the per-cell estimates, bootstrap intervals and ROC vertices behind them
+accompany the paper as data records.
+A REWRITING PROCEDURES AND ALIGNED EXAMPLES
+This appendix describes the rewriting procedures, shows one source document under each of them,
+and defines the source cohorts on which all conditions are compared.
+A.1 PROCEDURES, GENERATORS, AND SELECTION
+Table 3 lists every training condition in the paper. The primary study compares Original training
+with nine rewriting procedures. They differ in three respects that the tables and figures keep separate:
+the rewriting operation, the generator that produces the text, and the rule that selects a prompt
+or a candidate output. Two further procedures were trained only in the GPT-Neo-2.7B study of
+Appendix F.
+Table 3: Training conditions and the studies that use them. Qwen denotes Qwen3-32B and Llama
+denotes Llama-3.3-70B-Instruct; both are rewrite generators, not audited models. Every rewriting
+procedure is applied to the same source originals, and every model is audited on the originals.
+Condition Rewriting operation Prompt or candidate
+selection
+Studies
+Original None; the source text itself Identity Primary
+Lexical Qwen Lexical paraphrase Fixed prompt Primary, Pythia
+scale, GPT-Neo
+Lexical Llama Lexical paraphrase Fixed prompt Primary
+Selected lexical Qwen Lexical paraphrase Surrogate-selected
+prompt
+Primary, GPT-Neo
+Syntactic Qwen Syntactic restructuring Fixed prompt Primary
+Selected syntactic Qwen Syntactic restructuring Surrogate-selected
+prompt
+Primary
+SAGE Qwen Paraphrase guided by
+sparse-autoencoder
+features
+Structure and overlap
+scores
+Primary
+SAGE Llama Paraphrase guided by
+sparse-autoencoder
+features
+Structure and overlap
+scores
+Primary
+SAGE-R Qwen SAGE output, then
+narrative flattening and
+fact markers
+Two-stage procedure Primary
+SAGE-R Llama SAGE output, then
+narrative flattening and
+fact markers
+Two-stage procedure Primary
+Discourse restructuring Qwen Reorganization of the
+document’s discourse
+Fixed prompt GPT-Neo only
+Cross-lingual round-trip Qwen Translation into Chinese
+and back into English
+Fixed prompt GPT-Neo only
+Lexical and syntactic rewriting. Lexical and syntactic variation are longstanding objects of para-
+phrase research, although approximate equivalence need not preserve every detail (Barzilay &
+McKeown, 2001; Bhagat & Hovy, 2013). Language-model-based paraphrasing has also been demon-
+strated for both sentences and longer passages (Witteveen & Andrews, 2019). In LaunderBench,
+13
+702
+703
+704
+705
+706
+707
+708
+709
+710
+711
+712
+713
+714
+715
+716
+717
+718
+719
+720
+721
+722
+723
+724
+725
+726
+727
+728
+729
+730
+731
+732
+733
+734
+735
+736
+737
+738
+739
+740
+741
+742
+743
+744
+745
+746
+747
+748
+749
+750
+751
+752
+753
+754
+755
+Under review as a conference paper at ICLR 2027
+lexical paraphrasing asks the generator to change local phrasing, whereas syntactic restructuring
+asks it to reorganize sentences; both prompts request that the facts be preserved. The five primary
+conditions of this kind use fixed, previously generated derivatives. Three use one fixed prompt.
+The two surrogate-selected conditions instead choose among five prompt variants using the first 20
+source documents of each corpus. Each candidate prompt rewrites these documents, Pythia-160M
+scores the rewrites by mean token loss and Min-K surprisal (k = 10%), both standardized against a
+fixed reference population of the raw prompt-selection texts, and the prompt with the lowest mean
+combined value rewrites the remaining documents. The surrogate is a much smaller model than the
+audited Pythia-1.4B target. The 20 prompt-selection documents never enter training, which leaves at
+most 480 derivatives per corpus for these conditions before generation failures and the shared-cohort
+restrictions of Appendix A.3.
+Structure-guided rewriting. The SAGE derivatives were supplied by the method’s authors (Ertan
+et al., 2026), with 500 attempted source documents per condition and corpus, decoded at temperature
+0.7 and top-p 0.95. SAGE generates up to three candidates per document and scores each twice: a
+structure-preservation score compares last-token-pooled features of a sparse autoencoder on Gemma-
+2B (release gemma-2b-res-jb, layer blocks.12.hook_resid_post) between original
+and candidate, and a lexical-overlap score combines word and character overlap3
+. A candidate is
+accepted when its structure score is at least 0.6 and its overlap score at most 0.35. When no candidate
+meets both thresholds, the candidate with the largest structure score minus overlap score is kept, so
+not every retained derivative satisfies both thresholds; rejected outputs are excluded from training.
+SAGE-R starts from the corresponding SAGE output, flattens its narrative, and replaces source facts
+with deterministic markers such as <<FACT_1>>. We use the supplied two-stage outputs rather than
+regenerating them from the originals. The markers stay in the training input, but their tokens are
+removed as prediction targets (Appendix B.2), so SAGE-R changes both the text and how the text
+supervises the model.
+Procedures used only for GPT-Neo-2.7B. Discourse restructuring reorganizes a document’s dis-
+course structure, and the cross-lingual round trip translates the document into Chinese and back
+into English. Bilingual pivoting has also been used to extract paraphrases from parallel corpora
+(Bannard & Callison-Burch, 2005); our round trip instead applies document-level translation with an
+LLM. Both use Qwen3-32B with a fixed prompt. Together with Lexical Qwen and Selected lexical
+Qwen, they are the four procedures of the GPT-Neo learning-rate study, which trains on arXiv and
+Wikipedia.
+Whether a rewrite is usable and whether its source is labeled as a member are separate properties.
+The source originals come from the MIMIR non-member splits, and a usable derivative makes its
+source a positive example of this benchmark because the derivative enters continued training.
+A.2 ONE SOURCE UNDER EVERY PROCEDURE
+Table 4 shows the training texts produced for one source by all eleven rewriting procedures, beside
+the original. The source is the Wikipedia article Caerhendy transmitting station, the example of
+Figure 3 and a member of the shared Wikipedia cohort. All twelve texts are taken verbatim from the
+stored training inputs: each file contains one accepted row for this document, every file records the
+same original text, and the two procedures used only for GPT-Neo pass their quality check for it. The
+original is printed in full. Each rewrite is shown through two windows chosen by a fixed rule, the
+beginning of the text through the sentence, line, or list item that contains its 40th word and the end of
+the text from the sentence, line, or list item that contains its 20th word from the end. Cutting at a line
+or list item as well as at a sentence keeps list-formatted output intact. The windows show how each
+procedure opens the document and what it keeps at the end, where the reference and link sections are.
+The display makes the procedures’ different operations concrete. The five lexical and syntactic
+rewrites keep the document’s order, its named places, and its reference section while changing
+phrasing: “sited at” becomes “located in” or “located at”, a “fill-in relay” becomes a “supplementary
+relay” in Lexical Llama and Selected lexical Qwen, and the syntactic rewrites merge clauses, as in
+“From the 1980s to March 2010, Caerhendy transmitted . . . ”. Lexical Llama also retitles the article,
+3
+Sparse autoencoders provide a learned sparse decomposition of model activations into features (Cunningham
+et al., 2023); the specific structure score and candidate-selection rule here follow SAGE (Ertan et al., 2026)
+14
+756
+757
+758
+759
+760
+761
+762
+763
+764
+765
+766
+767
+768
+769
+770
+771
+772
+773
+774
+775
+776
+777
+778
+779
+780
+781
+782
+783
+784
+785
+786
+787
+788
+789
+790
+791
+792
+793
+794
+795
+796
+797
+798
+799
+800
+801
+802
+803
+804
+805
+806
+807
+808
+809
+Under review as a conference paper at ICLR 2027
+and Selected syntactic Qwen keeps long stretches of the original wording, such as “originally built in
+the 1980s as a fill-in relay”. The two SAGE rewrites change sentence structure as well as phrasing.
+SAGE Qwen opens with the valley rather than the station, and both drop the station’s location relative
+to the M4 motorway and Port Talbot. Outside the displayed windows, SAGE Llama also omits that
+the served houses lie about 500 m across the valley.
+Each SAGE-R rewrite keeps the sentences of its SAGE input but replaces names, places, and dates
+with markers and removes the title, the channel list, and the links. The two generators mark different
+spans in this document: SAGE-R Qwen also replaces the 500 m and 2 km distances and the 0.5 W
+output with markers, whereas SAGE-R Llama keeps the 2 km distance and the 0.5 W output and
+omits the final sentence about S4C. Marker numbering is local to each output, so <<FACT_1>>
+denotes the valley in one and the station in the other.
+The two procedures used only for GPT-Neo change the form of the document further. Discourse
+restructuring turns the article into a nested Markdown list with bold headings and replaces each
+external link with a placeholder, (link). The round trip through Chinese preserves the structure
+but changes names: Caerhendy becomes “Cae Rhendy” and the Afan Valley the “Afon valley”, and
+outside the windows Ynys Park, Mynydd Emroch, Alltwen, Cwmafan and Wenvoe become “Einion
+Park”, “Minnedrumroch”, “Alderton”, “Cumyvan” and “Wenwood”. Its closing window also turns
+“Channel 4” into “the fourth channel” and “UKFree” into “Freeview UK”. These are properties of
+one document’s outputs and are reproduced as generated; the benchmark does not score how faithful
+each rewrite is.
+Table 4: Training versions of one source document, the Wikipedia article Caerhendy transmitting station, under
+every rewriting procedure in this paper. Each rewritten excerpt reproduces the training text from its beginning
+through the sentence, line or list item containing word 40, then [. .. ], then the text from the sentence, line or list
+item containing the 20th word from the end. Wording, markup, markers and errors are reproduced as generated;
+blank lines and trailing spaces are not shown. Text outside the windows, including differences discussed in
+Appendix A.2, is omitted.
+Condition Training text
+Original training text (shown in full)
+Original
+source document
+Caerhendy transmitting station
+The Caerhendy television relay station was sited at Caerhendy in the Afan Valley, a
+few kilometres north of Junction 40 on the M4 motorway at Port Talbot. It was
+originally built in the 1980s as a fill-in relay for UHF analogue television. It was sited
+at the clubhouse of the soccer ground at Ynys Park and consisted of a mere 3 m
+aluminium mast carrying a vertically stacked yagi array. The transmitter served about
+50 houses in Caerhendy, about 500 m across the valley to the east, which for reasons
+of geography couldn’t get a signal from Mynydd Emroch transmitter just to the south.
+Alltwen transmitter re-radiated a signal received off-air from Cwmafan about 2 km
+farther to the northeast, itself a relay of Wenvoe. It was possibly the lowest ERP
+officially provided TV relay in the UK, radiating just 0.5 W on each of its four UHF
+channels.
+When it came, the digital switchover process rendered Caerhendy redundant. It is no
+longer in service.
+Channels listed by frequency
+Analogue television
+1980s - March 2010
+Caerhendy (being in Wales) transmitted the S4C variant of Channel 4.
+References
+External links
+The Transmission Gallery: Caerhendy
+UKFree: Caerhendy TV transmitter
+Continued on next page
+15
+810
+811
+812
+813
+814
+815
+816
+817
+818
+819
+820
+821
+822
+823
+824
+825
+826
+827
+828
+829
+830
+831
+832
+833
+834
+835
+836
+837
+838
+839
+840
+841
+842
+843
+844
+845
+846
+847
+848
+849
+850
+851
+852
+853
+854
+855
+856
+857
+858
+859
+860
+861
+862
+863
+Under review as a conference paper at ICLR 2027
+Table 4 (continued)
+Condition Training text
+Lexical and syntactic rewriting (primary study)
+Lexical Qwen
+Qwen3-32B
+fixed prompt
+Caerhendy transmitting station
+The Caerhendy television relay station was located in Caerhendy within the Afan
+Valley, a short distance to the north of Junction 40 on the M4 motorway at Port Talbot.
+Initially constructed in the 1980s, it functioned as a fill-in relay for UHF analogue
+television.
+[...]
+Caerhendy (being in Wales) transmitted the S4C version of Channel 4.
+References
+External links
+The Transmission Gallery: Caerhendy
+UKFree: Caerhendy TV transmitter
+Lexical Llama
+Llama-3.3-70B-
+Instruct
+fixed prompt
+Caerhendy Transmission Facility
+The Caerhendy television relay station was located in Caerhendy, within the Afan
+Valley, a short distance north of Junction 40 on the M4 motorway, near Port Talbot.
+Initially constructed in the 1980s, its purpose was to serve as a supplementary relay
+for UHF analogue television broadcasts.
+[...]
+As it was located in Wales, Caerhendy transmitted the S4C variant of Channel 4.
+References
+External links
+The Transmission Gallery: Caerhendy
+UKFree: Caerhendy TV transmitter
+Selected lexical
+Qwen
+Qwen3-32B
+surrogate-selected
+prompt
+Caerhendy transmitting station
+The Caerhendy television relay station was located in Caerhendy, within the Afan
+Valley, a short distance north of Junction 40 on the M4 motorway at Port Talbot. It
+was initially constructed in the 1980s as a supplementary relay for UHF analogue
+television.
+[...]
+Caerhendy (being in Wales) transmitted the S4C version of Channel 4.
+References
+External links
+The Transmission Gallery: Caerhendy
+UKFree: Caerhendy TV transmitter
+Syntactic Qwen
+Qwen3-32B
+fixed prompt
+Caerhendy transmitting station
+The Caerhendy television relay station was located in Caerhendy, within the Afan
+Valley, a few kilometers north of Junction 40 on the M4 motorway at Port Talbot.
+Initially constructed in the 1980s, the station served as a fill-in relay for UHF
+analogue television.
+[...]
+From the 1980s to March 2010, Caerhendy transmitted the S4C version of Channel 4,
+as it was located in Wales.
+References
+External links
+The Transmission Gallery: Caerhendy
+UKFree: Caerhendy TV transmitter
+Selected syntactic
+Qwen
+Qwen3-32B
+surrogate-selected
+prompt
+Caerhendy transmitting station
+The Caerhendy television relay station was located at Caerhendy in the Afan Valley, a
+few kilometres north of Junction 40 on the M4 motorway at Port Talbot, and was
+originally built in the 1980s as a fill-in relay for UHF analogue television.
+[...]
+From the 1980s to March 2010, Caerhendy, being in Wales, transmitted the S4C
+variant of Channel 4.
+References
+External links
+The Transmission Gallery: Caerhendy
+UKFree: Caerhendy TV transmitter
+Continued on next page
+16
+864
+865
+866
+867
+868
+869
+870
+871
+872
+873
+874
+875
+876
+877
+878
+879
+880
+881
+882
+883
+884
+885
+886
+887
+888
+889
+890
+891
+892
+893
+894
+895
+896
+897
+898
+899
+900
+901
+902
+903
+904
+905
+906
+907
+908
+909
+910
+911
+912
+913
+914
+915
+916
+917
+Under review as a conference paper at ICLR 2027
+Table 4 (continued)
+Condition Training text
+Structure-guided rewriting and fact markers (primary study)
+SAGE Qwen
+Qwen3-32B
+SAE-structure and
+overlap scores
+Caerhendy transmitting station
+Located in the Afan Valley, the Caerhendy television relay station was constructed in
+the 1980s to function as an auxiliary relay for UHF analogue television. It was
+strategically placed at the clubhouse of the soccer ground in Ynys Park, featuring a
+modest 3-meter aluminum mast equipped with a vertically stacked Yagi antenna array.
+[...]
+As a facility located in Wales, the Caerhendy transmitter was responsible for
+broadcasting the S4C version of Channel 4.
+References
+External links
+The Transmission Gallery: Caerhendy
+UKFree: Caerhendy TV transmitter
+SAGE Llama
+Llama-3.3-70B-
+Instruct
+SAE-structure and
+overlap scores
+Caerhendy transmitting station
+The Caerhendy television relay station, situated in the Afan Valley near Caerhendy,
+was constructed in the 1980s to serve as a supplementary relay for UHF analogue
+television broadcasts. Specifically located at the Ynys Park soccer ground’s
+clubhouse, the installation comprised a modest 3-meter aluminum mast equipped with
+a vertically stacked yagi array.
+[...]
+Caerhendy (being in Wales) transmitted the S4C variant of Channel 4.
+References
+External links
+The Transmission Gallery: Caerhendy
+UKFree: Caerhendy TV transmitter
+SAGE-R Qwen
+Qwen3-32B
+two-stage procedure
+Located in the <<FACT_1>>, the <<FACT_2>> television relay station was
+constructed in the <<FACT_3>> to function as an auxiliary relay for UHF analogue
+television. It was strategically placed at the clubhouse of the soccer ground in
+<<FACT_4>>, featuring a modest 3-meter aluminum mast equipped with a vertically
+stacked Yagi antenna array.
+[...]
+With the advent of the digital switchover, the <<FACT_2>> relay became obsolete
+and has since ceased operations.
+As a facility located in Wales, the <<FACT_2>> transmitter was responsible for
+broadcasting the S4C version of Channel 4.
+SAGE-R Llama
+Llama-3.3-70B-
+Instruct
+two-stage procedure
+The <<FACT_1>> television relay station, situated in the <<FACT_2>> near
+<<FACT_1>>, was constructed in the <<FACT_3>> to serve as a supplementary relay
+for UHF analogue television broadcasts. Specifically located at the <<FACT_4>>
+soccer ground’s clubhouse, the installation comprised a modest 3-meter aluminum
+mast equipped with a vertically stacked yagi array.
+[...]
+The advent of digital switchover ultimately led to the redundancy of the <<FACT_1>>
+transmitter, which is now out of operation.
+Procedures used only in the GPT-Neo-2.7B study
+Discourse
+restructuring Qwen
+Qwen3-32B
+fixed prompt
+- **Caerhendy transmitting station**
+- Located at Caerhendy in the Afan Valley, a few kilometres north of Junction 40 on
+the M4 motorway at Port Talbot.
+- Built in the 1980s as a fill-in relay for UHF analogue television.
+- Sited at the clubhouse of the soccer ground at Ynys Park.
+[...]
+- Caerhendy transmitted the S4C variant of Channel 4 (being in Wales).
+- **References**
+- **External links**
+- [The Transmission Gallery: Caerhendy](link)
+- [UKFree: Caerhendy TV transmitter](link)
+Continued on next page
+17
+918
+919
+920
+921
+922
+923
+924
+925
+926
+927
+928
+929
+930
+931
+932
+933
+934
+935
+936
+937
+938
+939
+940
+941
+942
+943
+944
+945
+946
+947
+948
+949
+950
+951
+952
+953
+954
+955
+956
+957
+958
+959
+960
+961
+962
+963
+964
+965
+966
+967
+968
+969
+970
+971
+Under review as a conference paper at ICLR 2027
+Table 5: Source and held-out documents per corpus. Core-cohort models train on the core sources
+and SAGE-R models on the SAGE-R sources; every matched comparison uses the shared sources.
+Counts are identical for both training seeds.
+Corpus Core sources SAGE-R sources Shared sources Held-out originals
+arXiv 471 471 471 60
+Wikipedia 460 460 460 60
+Pile-CC 465 464 464 60
+PubMed 474 474 474 60
+Table 4 (continued)
+Condition Training text
+Cross-lingual
+round-trip Qwen
+Qwen3-32B
+fixed prompt
+The Cae Rhendy Relay Station
+The Cae Rhendy television relay station is located in Cae Rhendy, Afon valley, a few
+kilometers north of junction 40 of the M4 motorway at Port Talbot. It was originally
+built in the 1980s as a fill-in relay for UHF analog television.
+[...]
+Cae Rhendy (in Wales) broadcast the S4C version of the fourth channel.
+References
+External Links
+Transmission Gallery: Cae Rhendy
+Freeview UK: Cae Rhendy Television Transmitter
+A.3 SOURCE COHORTS AND SHARED QUERIES
+Each corpus provides 500 candidate source originals and 60 held-out originals, all from MIMIR
+non-member splits drawn from the Pile test set (Duan et al., 2024; Biderman et al., 2023). The
+held-out originals are never injected. The candidate sources shrink before training for two reasons:
+the surrogate-selected conditions exclude their 20 prompt-selection documents, and some derivatives
+are missing or rejected. Comparing conditions on documents that each condition kept separately
+would let every procedure choose its own queries, so the benchmark defines two nested cohorts. The
+core cohort contains the documents with usable text under Original, all five lexical and syntactic
+conditions, and both SAGE conditions; the SAGE-R cohort restricts it to documents with usable
+outputs under both SAGE-R conditions. Table 5 gives their sizes.
+The two cohorts differ only for Pile-CC, where the eight core conditions were trained on 465 sources
+and the SAGE-R conditions on 464. The matched analysis restricts the stored core-condition scores
+to the 464 shared originals, which aligns the queries without changing any fitted model or its training
+history. Every joint result and every fixed-variant detection result uses these shared queries. The
+six additional detector variants and the saved intervals for changes in AUROC were computed on
+each model’s retained training cohort, which equals the shared cohort except for these eight Pile-CC
+conditions; the displays in Appendix E identify which cohort they use.
+Crossing the ten conditions with four corpora, two seeds, and three update counts gives the 240
+source-trained checkpoints of the training-length trajectories, which belong to 80 trajectories and
+are compared with six filler-only checkpoints. The source-quota comparison trains the same 80
+condition–corpus–seed combinations at 30% and 50% quotas for 1,252 updates, adding 160 models;
+its 5% models and filler-only checkpoints are those of the trajectories.
+B TRAINING PROTOCOL AND REALIZED EXPOSURE
+All primary models, source-trained and filler-only, share one continued-training recipe. They differ
+only in the documents that fill the fixed schedule and, for SAGE-R, in which tokens are prediction
+targets. This appendix gives the recipe, the treatment of masked markers, and the construction of the
+mixture, and then reports how many source and filler tokens the models actually read. Model-specific
+settings of the supplementary studies appear in Appendix F.
+18
+972
+973
+974
+975
+976
+977
+978
+979
+980
+981
+982
+983
+984
+985
+986
+987
+988
+989
+990
+991
+992
+993
+994
+995
+996
+997
+998
+999
+1000
+1001
+1002
+1003
+1004
+1005
+1006
+1007
+1008
+1009
+1010
+1011
+1012
+1013
+1014
+1015
+1016
+1017
+1018
+1019
+1020
+1021
+1022
+1023
+1024
+1025
+Under review as a conference paper at ICLR 2027
+Table 6: Continued-training settings shared by all source-trained and filler-only runs of the primary
+study.
+Setting Value
+Target model and tokenizer EleutherAI/pythia-1.4b, revision step143000; all parameters trained
+Optimizer AdamW, β1 = 0.9, β2 = 0.95, ϵ = 10−8
+, weight decay 0.01, no gradient
+clipping
+Learning rate Peak 10−5
+; linear warmup over 100 updates, then constant
+Updates 313, 626, and 1,252 (training-length trajectories); 1,252 (source-quota
+comparison)
+Batch 32 document sequences per update, no gradient accumulation; maximum
+length 2,048 tokens
+Source-token quota 5% (trajectories); 5%, 30%, and 50% (quota comparison)
+Filler pool 1,000 fixed documents from the Pile-uncopyrighted training split
+Seeds 42 and 137
+Precision BF16 model with CUDA autocast; gradient checkpointing
+Software and hardware Python 3.11.14, PyTorch 2.10.0+cu128, Transformers 4.57.6, Tokenizers
+0.22.2, CUDA 12.8; H100 GPUs for the trajectories (evaluation hardware
+not recorded)
+B.1 INITIALIZATION AND OPTIMIZATION
+Every source-trained run and its seed-matched filler-only run start from the same Pythia-1.4B
+checkpoint and tokenizer revision, step143000, and update the full model with the settings
+in Table 6. The filler-only run replaces the entire source–filler mixture with filler and keeps the
+initialization, optimizer, seed, and update schedule. One filler-only run per seed is evaluated after
+313, 626, and 1,252 updates and serves every corpus and condition at that update count.
+The learning-rate multiplier rises linearly from 1/100 to 1 over the first 100 updates and then
+stays at 1; each batch produces one optimizer update followed by one scheduler step. The training
+seed initializes the Python and PyTorch random generators and determines the data-order shuffle.
+Deterministic algorithms are requested in warning-only mode, so a fixed seed does not guarantee
+bitwise-identical runs across software or hardware.
+B.2 TOKENIZATION AND SAGE-R MASKING
+Each retained derivative and each filler document is tokenized separately with the Pythia tokenizer
+into one sequence of at most 2,048 tokens, padded to that length. Documents are never packed
+together, and text beyond the truncation limit is not trained on. The end-of-sequence token serves as
+padding; padding positions are excluded from the attention mask and receive the ignored label −100.
+SAGE-R additionally masks its fact markers. The supplied marker grammar locates each complete
+marker span in the derivative, the fast tokenizer’s character offsets identify every non-padding token
+that overlaps such a span, and those tokens receive the label −100. The marker tokens remain in
+the input, where they can serve as context for later text; only their prediction targets are removed.
+All other source and filler tokens keep their next-token targets. The mixture planner below counts
+non-padding tokens, so it does not see the masking: a SAGE-R model and a SAGE model can read
+the same number of source tokens while being supervised on different numbers of them.
+B.3 MIXTURE CONSTRUCTION AND REALIZED EXPOSURE
+A 313-update run has 313 × 32 = 10,016 sequence slots. The planner fills them by cycling through
+the retained source derivatives of the condition and through the filler pool (document IDs 1000–1999).
+It enumerates the possible numbers of source draws and keeps the allocation whose share of non-
+padding source tokens is closest to the nominal quota, counting the actual tokenized length of every
+draw rather than assigning a percentage of slots. Ties go to an allocation at or above the quota and
+then to the one closest to a single pass through the source cohort. The remaining slots hold filler, the
+combined list is shuffled with the training seed, and a filler-only run uses filler in every slot. The
+same filler pool serves every condition, which holds the background text fixed across comparisons; it
+19
+1026
+1027
+1028
+1029
+1030
+1031
+1032
+1033
+1034
+1035
+1036
+1037
+1038
+1039
+1040
+1041
+1042
+1043
+1044
+1045
+1046
+1047
+1048
+1049
+1050
+1051
+1052
+1053
+1054
+1055
+1056
+1057
+1058
+1059
+1060
+1061
+1062
+1063
+1064
+1065
+1066
+1067
+1068
+1069
+1070
+1071
+1072
+1073
+1074
+1075
+1076
+1077
+1078
+1079
+Under review as a conference paper at ICLR 2027
+Table 7: Realized source and filler input in one 313-update block of the training-length trajectories,
+summed over the four corpora (identical for both seeds; the 626- and 1,252-update checkpoints repeat
+the block two and four times). Input tokens are non-padding tokens; supervised tokens are prediction
+targets after the causal shift, which exclude masked SAGE-R markers. Selected: surrogate-selected
+prompt.
+Source Source input Supervised Supervised Filler input
+Rewriting Generator sequences (M tokens) (M tokens) share (%) (M tokens)
+Original — 4,532 1.317 1.312 99.7 25.02
+Lexical Qwen 4,364 1.323 1.319 99.7 25.14
+Llama 4,338 1.324 1.319 99.7 25.16
+Qwen, selected 4,382 1.323 1.318 99.7 25.13
+Syntactic Qwen 4,363 1.323 1.319 99.7 25.14
+Qwen, selected 4,373 1.323 1.319 99.7 25.14
+SAGE Qwen 4,746 1.310 1.305 99.6 24.89
+Llama 4,312 1.324 1.320 99.7 25.17
+SAGE-R Qwen 5,374 1.287 1.035 80.4 24.46
+Llama 4,879 1.304 1.059 81.2 24.79
+does not by itself rule out textual overlap between the filler and the audited corpora. The 1,000 Pile
+validation documents (document IDs 0–999) share no documents with the filler pool (document IDs
+1000–1999), and 18 of them share at least one 13-word passage with filler text.
+Longer runs repeat this block rather than drawing a new schedule: the 313-update multiset of 10,016
+sequence occurrences and its seeded order are used twice for 626 updates and four times for 1,252.
+Because the planner fits whole documents to a token share, source documents are not drawn equally
+often. Under Original training on arXiv, for example, 89 sources are drawn three times and 382 twice
+per block, hence 12 and 8 times over 1,252 updates.
+Table 7 shows the result for one block. Every condition reaches the 5% source share, but it does so
+with a different number of source sequences because derivatives differ in length: SAGE-R Qwen
+needs 5,374 sequences where Original needs 4,532. The supervised share separates SAGE-R from
+everything else. Every other condition is supervised on about 99.7% of its source input tokens, the
+remainder being the first token of each sequence lost to the causal shift, whereas SAGE-R Qwen and
+SAGE-R Llama are supervised on 80.4% and 81.2% because their marker tokens are masked. Equal
+updates and equal source-token shares therefore do not imply an equal number of optimized source
+targets, which is why each comparison in the paper evaluates a rewriting procedure together with the
+way its text is used in training.
+B.4 SOURCE QUOTA AND TOTAL INPUT
+The source-quota comparison keeps 1,252 updates, and therefore 40,064 sequence slots per model,
+while raising the source share. Source sequences are much shorter than filler sequences, about 290
+against 705 non-padding tokens on average, so each additional source sequence displaces a longer
+filler sequence. Table 8 shows the consequence summed over the 80 source-trained models of each
+setting: source input grows from 105.3 million tokens at 5% to 474.2 and 659.8 million at 30% and
+50%, filler input falls from 2,000.4 to 1,106.4 and 659.8 million, and total input falls by 24.9% and
+37.3%. A higher quota therefore changes three things at once: more source exposure, less filler, and
+fewer tokens overall. This is why the paper uses the quota comparison for detection only and does
+not interpret it as the effect of source exposure alone.
+C AUDITING AND MODELING MEASUREMENTS
+Every model is evaluated on the same original documents in two ways: detectors score each original
+for evidence that its source was trained on, and document perplexities measure how well the model
+predicts the originals. This appendix defines the detector scores and the resources they require, the
+operating-point estimator, and the modeling gains with their intervals. It ends with the inputs needed
+to extend the benchmark.
+20
+1080
+1081
+1082
+1083
+1084
+1085
+1086
+1087
+1088
+1089
+1090
+1091
+1092
+1093
+1094
+1095
+1096
+1097
+1098
+1099
+1100
+1101
+1102
+1103
+1104
+1105
+1106
+1107
+1108
+1109
+1110
+1111
+1112
+1113
+1114
+1115
+1116
+1117
+1118
+1119
+1120
+1121
+1122
+1123
+1124
+1125
+1126
+1127
+1128
+1129
+1130
+1131
+1132
+1133
+Under review as a conference paper at ICLR 2027
+Table 8: Input tokens summed over the 80 source-trained models of each training setting, in millions.
+These are accounting totals for a setting, not the exposure of one model. The last column is the
+change in total input (source plus filler) relative to the 5% quota at the same 1,252 updates. Each
+filler-only model reads filler only (7.0M after 313 updates; 14.1M after 626 updates; 28.2M after
+1,252 updates; identical for both seeds).
+Setting Source input Filler input Source supervised Total input change (%)
+313 updates, 5% 26.3 500.1 25.3
+626 updates, 5% 52.6 1,000.2 50.5
+1,252 updates, 5% 105.3 2,000.4 101.0 0.0
+1,252 updates, 30% 474.2 1,106.4 455.8 −24.9
+1,252 updates, 50% 659.8 659.8 634.7 −37.3
+Table 9: Detector scores and the resources they require. Loss is mean next-token cross-entropy; LL is
+summed token log-likelihood.
+Method Score Target-model output Additional resource
+Loss Negative document loss Scalar loss None
+Zlib Compressed byte length divided by
+document loss
+Scalar loss None
+Min-K (×3) Mean of the lowest k% token
+log-probabilities
+Token
+log-probabilities
+None
+Min-K++ (×3) Mean of the lowest k%
+vocabulary-standardized token
+log-probabilities
+Next-token
+distribution
+None
+ReCaLL Conditional LL divided by unconditional LL Token log-likelihoods Held-out texts as a
+prefix
+Reference Reference-model loss minus target loss Scalar loss Seed-matched
+filler-only
+checkpoint
+C.1 DETECTOR SCORES AND RESOURCES
+We evaluate six detection methods comprising ten variants: Loss, Zlib, Reference, ReCaLL, and
+three variants each of Min-K and Min-K++ with k ∈ {10, 20, 30}. Table 9 lists what each needs.
+All scores are computed on original documents and oriented so that larger values indicate stronger
+evidence of source use.
+Likelihood notation. Let Jθ(x) be the prediction positions scored for document x and ℓt(x; θ) =
+log pθ(xt | x<t) the observed-token log-probability at position t. The document loss and summed
+log-likelihood are
+Lθ(x) = −
+1
+|Jθ(x)|
+∑︂
+t∈Jθ(x)
+ℓt(x; θ), LLθ(x) =
+∑︂
+t∈Jθ(x)
+ℓt(x; θ).
+The scored positions are those retained by tokenization, the context limit, and the causal next-token
+shift; ReCaLL’s conditional score can retain a different portion of the query, as described below.
+Loss and Reference. Loss assigns sLoss(x; θ) = −Lθ(x) (Yeom et al., 2018). For a source-trained
+model θ+
+T and its seed-matched filler-only model θ−
+with the same number of updates (313, 626, or
+1,252), Reference uses
+sReference(x) = Lθ− (x) − Lθ+
+T
+(x),
+which calibrates the target’s loss on a document against a model trained with the same initialization
+and schedule but without source injection (Watson et al., 2022). The score uses only the two models’
+losses on the queried document.
+Min-K and Min-K++. Let n = |Jθ(x)| and sort the observed-token log-probabilities in ascending
+order as ℓ(1), . . . , ℓ(n). For percentage k, Min-K averages the mk = max(1, ⌊kn/100⌋) least likely
+21
+1134
+1135
+1136
+1137
+1138
+1139
+1140
+1141
+1142
+1143
+1144
+1145
+1146
+1147
+1148
+1149
+1150
+1151
+1152
+1153
+1154
+1155
+1156
+1157
+1158
+1159
+1160
+1161
+1162
+1163
+1164
+1165
+1166
+1167
+1168
+1169
+1170
+1171
+1172
+1173
+1174
+1175
+1176
+1177
+1178
+1179
+1180
+1181
+1182
+1183
+1184
+1185
+1186
+1187
+Under review as a conference paper at ICLR 2027
+observed tokens (Shi et al., 2024),
+sMin-K(x; θ) =
+1
+mk
+mk
+∑︂
+j=1
+ℓ(j).
+Min-K++ first standardizes each observed-token log-probability against the model’s predicted distri-
+bution pt at that position (Zhang et al., 2025a). With
+µt =
+∑︂
+v
+pt(v) log pt(v), σ2
+t =
+∑︂
+v
+pt(v)
+(︁
+log pt(v)
+)︁2
+− µ2
+t , zt =
+ℓt − µt
+√︁
+max(σ2
+t , 10−12)
+,
+it averages the lowest mk values of zt, with the same mk as Min-K, and returns 0 when no prediction
+tokens are available.
+Zlib. With C(x) the byte length of the UTF-8 text after zlib compression at level 9, the score is
+C(x)/Lθ(x), or 106
+C(x) when Lθ(x) < 10−6
+. It combines the document’s compressibility with the
+model’s mean loss and needs only the scalar loss.
+ReCaLL. For an auxiliary prefix P, ReCaLL uses sReCaLL(x; θ, P) = LLθ(x | P)/ LLθ(x), with
+both sums over their scored query tokens, and returns 1 when the absolute unconditional log-likelihood
+is below 10−8
+. The prefix joins three texts, sampled with a fixed seed of 42 from the first twenty
+held-out originals (indices 0, 3, and 8), with blank lines. When those three documents are scored
+as negatives, the model sees them in its own prefix and they score below every source in all 400
+evaluated checkpoints across the five training settings, raising the AUROC computed against all 60
+held-out originals. We therefore exclude the three prefix documents from the negatives for ReCaLL,
+which lowers ReCaLL AUROC in the reported table means by up to 0.024 while entries already at or
+near 1 are essentially unchanged; Table 2 and Table 17 report the corrected values with 57 negatives.
+Although the implementation stores a 512-token prefix parameter, conditional scoring tokenizes the
+prefix and the concatenated prefix–query string under the common 2,048-token context limit without
+enforcing that cap. Only tokens attributed to the query enter the conditional log-likelihood, so a long
+prefix can shorten the scored query, and the numerator and denominator can cover different query
+tokens. The ReCaLL results in Appendix E.1 use this implementation.
+C.2 EMPIRICAL OPERATING POINTS
+AUROC summarizes discrimination over all thresholds, whereas an auditor who must avoid false
+accusations works at one threshold. For a nominal false-positive bound α, we report the largest
+attainable true-positive rate,
+max
+τ: ˆ︁
+FPR(τ)≤α
+ˆ︁
+TPR(τ),
+maximized over the complete set of empirical ROC vertices. A query counts as positive when
+its score is at least the threshold, tied scores enter together, and collinear vertices are retained
+(drop_intermediate=False); true- and false-positive counts are recovered directly from the
+scores. Lines drawn between vertices in a figure are visual guides, not interpolated operating points.
+With 60 held-out negatives, empirical false-positive rates move in steps of 1/60, so the bounds of
+1%, 5%, and 10% admit at most zero, three, and six false positives. At the 1% bound a source is
+detected only if it scores strictly above every held-out original, which makes the result sensitive to
+the single highest-scoring negative. Thresholds are chosen on the same negatives, so these rates are
+in-sample operating points rather than calibrated population error rates. Under independent sampling,
+zero observed false positives among 60 negatives is compatible with a population false-positive rate
+of up to 1 − 0.051/60
+≈ 4.9% at one-sided 95% confidence; the main text writes this operating point
+as TPR0/60. Each condition, corpus, and seed has its own ROC; seeds are never pooled and no ROC
+is computed from averaged scores, and summary rates average separately evaluated cells with equal
+weight.
+These full-vertex operating points are computed on the shared queries for Reference and the three
+fixed target-only variants. The six additional variants have AUROC on their retained cohorts and a
+zero-false-positive rate saved by an earlier operating-point calculator, which can prune a collinear
+vertex and therefore need not match the full-vertex estimator. For the four fixed variants, the earlier
+calculator’s saved AUROC and zero-false-positive rate coincide exactly with the full-vertex values in
+22
+1188
+1189
+1190
+1191
+1192
+1193
+1194
+1195
+1196
+1197
+1198
+1199
+1200
+1201
+1202
+1203
+1204
+1205
+1206
+1207
+1208
+1209
+1210
+1211
+1212
+1213
+1214
+1215
+1216
+1217
+1218
+1219
+1220
+1221
+1222
+1223
+1224
+1225
+1226
+1227
+1228
+1229
+1230
+1231
+1232
+1233
+1234
+1235
+1236
+1237
+1238
+1239
+1240
+1241
+Under review as a conference paper at ICLR 2027
+every cell where the retained and shared cohorts agree. We report the full-vertex values and keep the
+two calculators apart.
+C.3 MODELING GAINS AND THEIR UNCERTAINTY
+Document perplexity and aggregation. Each original is scored within a 2,048-token window. After
+the causal shift, padding targets are excluded, the mean cross-entropy over the remaining targets is
+exponentiated to give the document’s perplexity, and document perplexities are averaged with equal
+weight. The relative reduction of §2.3 is then applied to the two macro means. Because perplexity
+is averaged after exponentiation, the mean document loss on the log scale does not determine the
+gain on its own; loss-scale means are kept with the per-cell records and are not used for any gain. All
+perplexities are derived in 64-bit precision from the same forward passes that produce the detector
+scores, so detection and modeling rest on one scoring path, and the filler-only losses reconstructed
+from these scores agree exactly with those stored by the Reference computation. A separate utility-
+scoring implementation, used earlier in development on a 40-cell subset, gave slightly different values
+(7.060% instead of 6.979% for Original training on Wikipedia at seed 42 in that subset) and some
+different orderings and held-out signs, which is why the two implementations are never mixed.
+Remaining and lost gain. The remaining gain is the source-perplexity reduction relative to the
+seed-matched filler-only model at the same update count, and the lost gain subtracts it from the
+unlaundered gain for the same corpus, seed, and update count, in percentage points. The two gains
+share the filler-only denominator. Applying the paired document bootstrap (defined below) directly
+to lost gain, resampling the same source documents for the rewritten, unlaundered, and filler-only
+models, gives a 95% interval that lies above zero in all 216 checkpoints of the 72 rewritten models at
+313, 626, and 1,252 updates under the 5% quota, with the smallest lower endpoint at 1.56 percentage
+points.
+Paired document bootstrap (Efron, 1979). For each source cohort, a replicate resamples documents
+with replacement at the cohort’s size, applies the same indices to the source-trained and filler-only
+models, and recomputes both macro perplexities and their relative reduction. Held-out gains are
+resampled in the same way within the held-out cohort. For the source–held-out contrast, source and
+held-out indices are drawn independently, each at its own cohort size, and the difference between the
+two gains is computed within each replicate, so the contrast interval comes from its own distribution
+rather than from the marginal endpoints. We use 2,000 replicates, random seed 20260616, and
+percentile endpoints at 2.5% and 97.5%. The intervals are conditional on the fitted checkpoints: they
+describe which documents happened to be sampled, not variation over retraining, and the two training
+seeds are reported separately rather than resampled. The intervals are pointwise; their overlap does
+not establish equivalence between conditions.
+Reading the source–held-out contrast. Source and held-out gains each use the filler-only perplexity
+of their own documents as denominator. A positive contrast means only that the source gain is larger:
+it can accompany improvement on both groups, improvement on the sources with deterioration on
+the held-out documents, or deterioration on both. The component gains distinguish these cases, and
+Appendix D.2 shows them together.
+Two filler-only models as a scale for small gains. The two seeds’ filler-only models differ slightly
+in how well they predict the originals, which gives a scale against which to judge a small source gain.
+For a source cohort S and update count, let
+BS =
+⃓
+⃓PPLS(θ−
+42) − PPLS(θ−
+137)
+⃓
+⃓
+PPLS(θ−
+42)
+,
+resampled with the same document indices for both controls. Table 10 reports it. A source gain
+exceeds this difference when the lower endpoint of its interval lies strictly above the upper endpoint of
+BS for the same corpus and update count. All 240 source gains of the training-length trajectories do
+so; the closest case is SAGE-R Llama on arXiv at seed 137 after 313 updates, with a lower endpoint
+of 0.30% against an upper endpoint of 0.13%. Two fitted controls do not describe the distribution of
+retraining effects, so this comparison gives a scale for the smallest gains rather than a significance
+test.
+23
+1242
+1243
+1244
+1245
+1246
+1247
+1248
+1249
+1250
+1251
+1252
+1253
+1254
+1255
+1256
+1257
+1258
+1259
+1260
+1261
+1262
+1263
+1264
+1265
+1266
+1267
+1268
+1269
+1270
+1271
+1272
+1273
+1274
+1275
+1276
+1277
+1278
+1279
+1280
+1281
+1282
+1283
+1284
+1285
+1286
+1287
+1288
+1289
+1290
+1291
+1292
+1293
+1294
+1295
+Under review as a conference paper at ICLR 2027
+Table 10: Relative difference between the two filler-only models (seeds 42 and 137) in source-
+document macro-perplexity, BS, in percent with 95% document-bootstrap intervals, for each corpus
+and update count.
+Corpus 313 updates 626 updates 1,252 updates
+arXiv 0.07 [0.01, 0.13] 0.23 [0.15, 0.30] 0.45 [0.36, 0.55]
+Wikipedia 0.17 [0.10, 0.24] 0.39 [0.31, 0.47] 0.98 [0.85, 1.11]
+Pile-CC 0.12 [0.04, 0.20] 0.29 [0.20, 0.38] 0.90 [0.66, 1.10]
+PubMed 0.10 [0.04, 0.16] 0.13 [0.05, 0.21] 0.52 [0.42, 0.61]
+C.4 ADDING A REWRITING PROCEDURE OR A DETECTOR
+A new rewriting procedure enters through its derivatives. Each derivative is linked to the stable
+identifier of its original, and the procedure declares its generation rule, its prompt or candidate
+selection, and any change to prediction targets, as SAGE-R’s marker masking does. The derivatives are
+trained with the recipe of Table 6, the shared filler pool, and the token-share planner of Appendix B.3,
+for the same seeds and update counts. Because the filler-only checkpoints do not depend on the
+rewriting condition, the existing six serve the new models, and the existing Original models supply
+the comparator. Evaluation uses the originals that the new procedure retains together with every
+condition it is compared with. If the procedure drops documents, the shared cohort shrinks, and
+the existing models’ stored per-document scores can be restricted to it, as done for Pile-CC; their
+bootstrap intervals must then be recomputed.
+A new detector needs no training. It scores the existing source-trained checkpoints on the shared
+source and held-out originals, declares its resources as an information condition, and names any
+reference model or auxiliary text it uses. Its AUROCs and operating points are then compared with
+the Original baseline under the same resources, and the modeling measurements, which do not depend
+on the detector, are reused unchanged.
+D JOINT OUTCOMES ALONG TRAINING
+In §4.1, we summarize the training-length trajectories through five canonical conditions and the
+first and last checkpoints (Table 1). This appendix shows the full comparison: all ten evaluated
+conditions across generators and selection procedures (Table 11), every rewritten cell against its
+Original counterpart (Figure 6), the held-out gains with their intervals, and the target and filler-only
+perplexities from which the gains are formed. All trajectory figures use the shared queries at the 5%
+source-token quota and keep the two seeds separate.
+D.1 EVERY REWRITING CONDITION AGAINST ORIGINAL
+Figure 6 places each of the 216 rewritten cells (nine conditions, four corpora, two seeds, three
+checkpoints) against the Original model with the same corpus, seed, and update count. The left
+column gives the difference in Reference AUROC and the right column the lost gain, so both
+comparisons of Figure 2 appear side by side for every condition. Every AUROC difference is
+negative, ranging from −0.412 to −0.007, and every lost gain is positive, ranging from 1.70 to 27.76
+percentage points.
+The two comparisons move in opposite directions. Along training the rewritten models close part
+of their detection gap while falling further behind in modeling. Between 313 and 1,252 updates the
+AUROC difference narrows in 71 of the 72 rewritten trajectories, whereas the lost gain widens at both
+transitions in all 72. For SAGE-R Qwen, the mean difference over corpora and seeds shrinks from
+−0.321 to −0.232 while the mean lost gain grows from 5.13 to 21.51 points. Because the Original
+AUROC is already near 1 after 313 updates (0.983 on average), the narrowing comes mostly from the
+rising AUROC of the rewritten models. The one exception is Selected syntactic Qwen on Wikipedia
+at seed 42, whose difference is already small and moves from −0.011 to −0.014. From 626 to 1,252
+updates, most late changes in Reference AUROC are not distinguishable from zero, and among those
+that are, rises outnumber falls: the point estimate falls in 20 of the 72 rewritten trajectories, and
+paired document-bootstrap 95% intervals for the late change span zero in 44, lie above zero in 27, and
+24
+1296
+1297
+1298
+1299
+1300
+1301
+1302
+1303
+1304
+1305
+1306
+1307
+1308
+1309
+1310
+1311
+1312
+1313
+1314
+1315
+1316
+1317
+1318
+1319
+1320
+1321
+1322
+1323
+1324
+1325
+1326
+1327
+1328
+1329
+1330
+1331
+1332
+1333
+1334
+1335
+1336
+1337
+1338
+1339
+1340
+1341
+1342
+1343
+1344
+1345
+1346
+1347
+1348
+1349
+Under review as a conference paper at ICLR 2027
+Table 11: Detection and original-text modeling for all ten training conditions at the first and last
+checkpoints (5% source-token quota). Each detection and vs. θ−
+entry is the equal-weight mean
+over the eight corpus–seed cells on the shared cohorts, keeping generators (Qwen3-32B and Llama-
+3.3-70B-Instruct) and prompt-selection procedures separate. Conditions cover lexical paraphrasing,
+clause-restructuring syntactic rewriting, and entity-preserving (SAGE) and entity-masked (SAGE-R)
+structure-guided rewriting. AUROC and strict TPR0/60 use Reference evaluated against the 60
+held-out originals; strict TPR0/60 is the percentage of source originals scored above every held-out
+original, the attainable point at zero false positives among 60 negatives. Gain is the reduction in
+source-document macro-perplexity relative to the equal-update, seed-matched filler-only model (θ−
+)
+or the pretrained checkpoint (θ0); lost gain subtracts the condition’s gain from the Original gain for the
+same corpus and seed under the same reference. Columns under vs. θ−
+use the 464 shared Pile-CC
+sources, whereas columns under vs. θ0 use each condition’s retained cohort (465 on Pile-CC except
+464 for SAGE-R), which shifts seven entries by 0.01 percentage point relative to the 464-source
+set. Selected: surrogate-selected prompt. Figure 6 compares every rewritten cell with its Original
+counterpart.
+313 updates 1,252 updates
+vs. θ−
+vs. θ0 vs. θ−
+vs. θ0
+Rewriting Generator AUROC TPR Gain Lost Gain Lost AUROC TPR Gain Lost Gain Lost
+(%) (%) (pp) (%) (pp) (%) (%) (pp) (%) (pp)
+Original — 0.983 86.1 5.89 — 5.98 — 0.996 80.9 30.04 — 14.29 —
+Lexical Qwen 0.878 37.3 3.11 2.78 3.20 2.78 0.950 52.4 19.48 10.56 1.19 13.10
+Llama 0.878 40.9 2.75 3.14 2.84 3.14 0.945 46.0 17.34 12.70 −1.54 15.83
+Qwen, selected 0.859 35.8 2.85 3.05 2.93 3.05 0.938 46.4 18.48 11.56 −0.08 14.36
+Syntactic Qwen 0.907 44.5 3.61 2.28 3.70 2.28 0.971 55.2 21.55 8.49 3.75 10.54
+Qwen, selected 0.904 48.6 3.59 2.30 3.68 2.30 0.971 55.5 21.45 8.59 3.58 10.71
+SAGE Qwen 0.812 31.3 1.89 4.00 1.98 4.00 0.882 36.4 15.53 14.51 −3.74 18.03
+Llama 0.819 22.1 1.90 3.99 1.99 3.99 0.901 35.2 16.09 13.95 −3.03 17.31
+SAGE-R Qwen 0.662 8.9 0.76 5.13 0.85 5.13 0.764 19.2 8.53 21.51 −12.49 26.78
+Llama 0.663 11.3 0.72 5.17 0.81 5.16 0.788 19.3 7.98 22.06 −13.21 27.49
+Filler-only (θ−
+vs. θ0) — — — — 0.09 — — — — — −23.08 —
+25
+1350
+1351
+1352
+1353
+1354
+1355
+1356
+1357
+1358
+1359
+1360
+1361
+1362
+1363
+1364
+1365
+1366
+1367
+1368
+1369
+1370
+1371
+1372
+1373
+1374
+1375
+1376
+1377
+1378
+1379
+1380
+1381
+1382
+1383
+1384
+1385
+1386
+1387
+1388
+1389
+1390
+1391
+1392
+1393
+1394
+1395
+1396
+1397
+1398
+1399
+1400
+1401
+1402
+1403
+Under review as a conference paper at ICLR 2027
+−0.4
+−0.3
+−0.2
+−0.1
+0.0
+arXiv Reference AUROC minus Original AUROC
+0
+10
+20
+Lost gain (pp): Original gain minus remaining gain
+−0.4
+−0.3
+−0.2
+−0.1
+0.0
+Wikipedia
+0
+10
+20
+−0.4
+−0.3
+−0.2
+−0.1
+0.0
+Pile-CC
+0
+10
+20
+Qwen
+Llama
+Qwen
+sel.
+Qwen
+Qwen
+sel.
+Qwen
+Llama
+Qwen
+Llama
+−0.4
+−0.3
+−0.2
+−0.1
+0.0
+PubMed
+Lexical Syntactic SAGE SAGE-R
+Qwen
+Llama
+Qwen
+sel.
+Qwen
+Qwen
+sel.
+Qwen
+Llama
+Qwen
+Llama
+0
+10
+20
+Lexical Syntactic SAGE SAGE-R
+Each connected triple: 313, 626 and 1,252 updates, left to right
+seed 42 seed 137
+Figure 6: Every rewritten cell against its Original comparator. Left: Reference AUROC of the
+rewritten model minus that of the Original model with the same corpus, seed, and update count. Right:
+lost gain, the Original source gain minus the rewritten source gain, in percentage points. Within
+each condition, the three connected points are the checkpoints after 313, 626, and 1,252 updates (5%
+source quota); solid lines with filled markers show seed 42 and dashed lines with open markers seed
+137. Labels under the axis give the generator; sel. marks a surrogate-selected prompt. Points are
+estimates for fitted checkpoints; paired bootstrap 95% intervals for lost gain lie above zero in all 216
+rewritten-model checkpoints (Appendix C.3) and are omitted from the plot for readability.
+lie below zero in 1. Detection alone does not track retained utility, because AUROC ranks sources
+against held-out documents while the gain averages likelihood improvement on the sources alone.
+Rewriting families differ consistently, while generator and selection effects vary. SAGE-R
+has the lowest Reference AUROC of all nine conditions in each of the 24 corpus–seed–checkpoint
+groups and the largest lost gain in 23; in the remaining group, PubMed at seed 137 after 313 updates,
+26
+1404
+1405
+1406
+1407
+1408
+1409
+1410
+1411
+1412
+1413
+1414
+1415
+1416
+1417
+1418
+1419
+1420
+1421
+1422
+1423
+1424
+1425
+1426
+1427
+1428
+1429
+1430
+1431
+1432
+1433
+1434
+1435
+1436
+1437
+1438
+1439
+1440
+1441
+1442
+1443
+1444
+1445
+1446
+1447
+1448
+1449
+1450
+1451
+1452
+1453
+1454
+1455
+1456
+1457
+Under review as a conference paper at ICLR 2027
+SAGE Qwen loses 3.91 points against 3.89 and 3.87 for the two SAGE-R conditions. SAGE is less
+detectable than every lexical and syntactic condition in 20 of the 24 groups and loses more gain than
+all of them in 18; five of the six exceptions are on Pile-CC, where Lexical Llama loses more gain
+than SAGE Llama. Within the lexical and syntactic family, Syntactic Qwen is more detectable and
+loses less gain than Lexical Qwen in all 24 groups. The generator and the selection rule shift these
+outcomes less consistently. Surrogate selection makes Lexical Qwen lose more gain in all 24 groups
+and lowers its AUROC in 22, but it has no consistent direction for Syntactic Qwen (more lost gain in
+10 of 24 groups). Llama loses more gain than Qwen in 19 of 24 groups for lexical paraphrasing, by
+up to 4.47 points, but in only 10 for SAGE and 16 for SAGE-R. Table 11 therefore keeps generators
+and selection procedures as separate rows rather than averaging them into families.
+D.2 HELD-OUT ORIGINALS
+A modeling gain on the source originals could reflect learning about the sources themselves or
+a broader improvement on the corpus. The held-out originals, never injected, separate the two:
+their gain applies the same definition with the filler-only perplexity on the held-out documents as
+denominator. Figure 7 shows both gains with their per-seed document-bootstrap intervals at the first
+and last checkpoints.
+Early in training, held-out prediction can fall behind filler-only training. After 313 updates,
+19 of the 80 held-out gains are negative: all eight SAGE and SAGE-R cells on arXiv and eleven
+rewritten cells on PubMed. For twelve of them the whole interval lies below zero, seven on arXiv
+(both SAGE conditions in both seeds, SAGE-R Qwen at seed 42, SAGE-R Llama in both seeds)
+and five on PubMed (Selected lexical Qwen at seed 42 and both SAGE conditions in both seeds).
+In these cells, training on the derivatives left the held-out originals slightly harder to predict than
+training on filler alone, by up to 1.56% of the filler-only perplexity, while the same models predicted
+their source originals better than the filler-only model did. After 626 updates a single held-out gain
+remains negative (SAGE Llama on arXiv at seed 137, −0.05%, interval [−0.59%, 0.51%]), and after
+1,252 updates every held-out interval lies above zero, with point estimates from 3.43% to 12.45%.
+Original training never produces a negative held-out gain.
+The sources benefit more than the held-out documents throughout. In all 240 cells the interval for
+the source-minus-held-out contrast, computed within each bootstrap replicate, lies above zero. The
+smallest lower endpoint is 0.15 points, for SAGE-R Llama on Pile-CC at seed 137 after 313 updates.
+The source gains themselves have all 240 lower endpoints above zero, the smallest at 0.30%, and
+their intervals are narrow compared with those of the held-out gains, which rest on 60 documents.
+D.3 TARGET AND FILLER-ONLY COMPONENTS
+Each gain is one minus the ratio of the target’s macro-perplexity to the filler-only model’s, so it
+can change because either model changes. Figure 8 shows the two components directly, for every
+trajectory and both groups of originals.
+Repeated filler cycling degrades the filler-only comparator. Continued training on the 1,000-
+document repeated filler pool raises the filler-only model’s perplexity on the originals at both
+transitions in all eight corpus–seed groups (Appendix D.5 replaces this pool with non-repeating filler,
+which eliminates the rise). Between 313 and 1,252 updates the increase under the repeated pool is
+15.0% to 31.6% on the sources and 14.0% to 32.2% on the held-out documents; on Pile-CC at seed
+42, source perplexity rises from 17.46 to 22.98. Original training moves the other way on its sources,
+lowering source perplexity by 5.9% to 11.7% over the same interval.
+Rewritten models mostly worsen in absolute terms while their gains grow. The rewritten models’
+source perplexity rises between 313 and 1,252 updates in 62 of 72 trajectories, by up to 19.8%; the ten
+exceptions are Syntactic and Selected syntactic Qwen on arXiv and Wikipedia and Lexical Qwen on
+Wikipedia, whose perplexity falls by at most 3.6%. On the held-out originals every model, Original
+included, ends with higher perplexity than after 313 updates. In all 80 trajectories and for both groups
+of originals, however, the target’s perplexity rises proportionally less than the filler-only model’s, so
+every gain grows. The growing gain thus measures a widening advantage over equal-update filler-only
+training, which for most rewritten models coexists with worse absolute prediction of the originals
+than after 313 updates.
+27
+1458
+1459
+1460
+1461
+1462
+1463
+1464
+1465
+1466
+1467
+1468
+1469
+1470
+1471
+1472
+1473
+1474
+1475
+1476
+1477
+1478
+1479
+1480
+1481
+1482
+1483
+1484
+1485
+1486
+1487
+1488
+1489
+1490
+1491
+1492
+1493
+1494
+1495
+1496
+1497
+1498
+1499
+1500
+1501
+1502
+1503
+1504
+1505
+1506
+1507
+1508
+1509
+1510
+1511
+Under review as a conference paper at ICLR 2027
+−2
+0
+2
+4
+6
+arXiv
+313 updates
+0
+10
+20
+30
+40
+1,252 updates
+−2
+0
+2
+4
+6
+Wikipedia
+0
+10
+20
+30
+40
+−2
+0
+2
+4
+6
+Pile-CC
+0
+10
+20
+30
+40
+Qwen
+Llama
+Qwen
+sel.
+Qwen
+Qwen
+sel.
+Qwen
+Llama
+Qwen
+Llama
+−2
+0
+2
+4
+6
+PubMed
+Original Lexical Syntactic SAGE SAGE-R
+Qwen
+Llama
+Qwen
+sel.
+Qwen
+Qwen
+sel.
+Qwen
+Llama
+Qwen
+Llama
+0
+10
+20
+30
+40
+Original Lexical Syntactic SAGE SAGE-R
+Perplexity
+reduction
+relative
+to
+the
+filler-only
+model
+(%)
+source originals (colour: condition) held-out originals seed 42 seed 137
+Figure 7: Source and held-out gains with their uncertainty. Reduction in document-macro
+perplexity relative to the equal-update, seed-matched filler-only model, on the shared source originals
+(circles, coloured by condition) and on the 60 held-out originals (black squares), after 313 and 1,252
+updates at a 5% source quota. Vertical lines are 95% paired document-bootstrap intervals conditional
+on each fitted checkpoint; filled markers show seed 42 and open markers seed 137. Each column
+shares one vertical scale across corpora.
+D.4 DETECTION AT MATCHED MODELING GAIN
+Matching on verbatim original-text gain over θ0. Because both the Reference detector and
+verbatim source gain compare target and filler-only losses on the same original documents, matching
+on original-text perplexity reduction shares the Reference detector’s signal and cannot by itself
+28
+1512
+1513
+1514
+1515
+1516
+1517
+1518
+1519
+1520
+1521
+1522
+1523
+1524
+1525
+1526
+1527
+1528
+1529
+1530
+1531
+1532
+1533
+1534
+1535
+1536
+1537
+1538
+1539
+1540
+1541
+1542
+1543
+1544
+1545
+1546
+1547
+1548
+1549
+1550
+1551
+1552
+1553
+1554
+1555
+1556
+1557
+1558
+1559
+1560
+1561
+1562
+1563
+1564
+1565
+Under review as a conference paper at ICLR 2027
+8
+9
+10
+11
+Source
+originals
+macro-perplexity
+arXiv
+8
+9
+10
+11
+12
+Wikipedia
+14
+16
+18
+20
+22
+Pile-CC
+7.5
+8.0
+8.5
+9.0
+9.5
+PubMed
+313 626 1,252
+9.0
+9.5
+10.0
+Held-out
+originals
+macro-perplexity
+313 626 1,252
+9.0
+9.5
+10.0
+10.5
+11.0
+11.5
+313 626 1,252
+16
+17
+18
+19
+20
+21
+313 626 1,252
+8.00
+8.25
+8.50
+8.75
+9.00
+Optimizer updates (5% source-token quota)
+Filler-only Original Lexical Syntactic SAGE SAGE-R seed 42 seed 137
+Figure 8: The two components of every gain. Document-macro perplexity on the shared source
+originals (top) and the held-out originals (bottom) along the training-length trajectories. Grey: the
+filler-only model, which is shared by all conditions within a corpus, seed, and update count. Amber:
+Original training. Blue: the nine rewriting conditions, coloured by family, with generators and
+selection procedures drawn as separate thin lines. Solid lines show seed 42 and dashed lines seed
+137; the vertical scale differs between panels.
+separate audit evasion from reduced learning. We first compare detectability at matched original-text
+perplexity gain over the pretrained initialization θ0 at 313 updates, before θ−
+degrades under repeated
+filler cycling. A rewritten run is considered matched when its verbatim gain over θ0 reaches at least
+that of the unlaundered comparator for the same corpus and seed across three setups (Table 12):
+(i) unlaundered training at reduced source quotas (2.25% and 3.0%) against 5%-quota rewrites under
+repeated filler across all four corpora and both seeds; (ii) under non-repeating filler on Wikipedia
+and arXiv, single-pass unlaundered training (each source seen once) against single-pass rewrites
+and against 10%- and 20%-quota rewrites; and (iii) 5%-quota multi-pass unlaundered training under
+non-repeating filler against those 10%- and 20%-quota rewrites.
+Outcomes under verbatim-gain matching. Matched on verbatim original-text gain over θ0, models
+trained on lexical and syntactic rewrites that reach the reduced-quota unlaundered gain are on average
+no harder to detect by Reference AUROC; although their zero-false-positive recall (TPR0/60) is lower
+in most matched pairs, the majority of paired document-bootstrap 95% intervals span zero without a
+consistent direction across pairs (these TPR0/60 intervals are approximate because resampling the
+highest-scoring held-out document shifts the threshold, and because the reduced-quota models and
+their comparators were scored on different computing systems whose per-document reference offsets
+are comparable to the held-out spread). Adjusting the source quota also alters the filler allocation,
+so each matched pair reflects both exposure and mixture changes. At the 5% quota, models trained
+on SAGE or SAGE-R rewrites from either generator fall short of even the 2.25%-quota unlaundered
+gain over θ0. Under single-pass exposure across Wikipedia and arXiv, rewritten models are less
+detectable and also learn less; raising the rewrite quota to 10% and 20% allows only models trained
+on Wikipedia text rewritten with SAGE to reach the single-pass unlaundered verbatim gain over θ0,
+and in all four such runs the rewritten models are at least as detectable as the unlaundered baseline
+(their held-out gains over θ−
+are −0.84% at the 10% quota and −2.09% at the 20% quota, two-seed
+means, while their source-minus-held-out margins remain positive at 3.88 and 6.99 percentage points).
+SAGE and SAGE-R differ as complete procedures, so the contrast between them is not attributable
+29
+1566
+1567
+1568
+1569
+1570
+1571
+1572
+1573
+1574
+1575
+1576
+1577
+1578
+1579
+1580
+1581
+1582
+1583
+1584
+1585
+1586
+1587
+1588
+1589
+1590
+1591
+1592
+1593
+1594
+1595
+1596
+1597
+1598
+1599
+1600
+1601
+1602
+1603
+1604
+1605
+1606
+1607
+1608
+1609
+1610
+1611
+1612
+1613
+1614
+1615
+1616
+1617
+1618
+1619
+Under review as a conference paper at ICLR 2027
+Table 12: Detection of rewritten models at matched original-text modeling gain over the
+pretrained checkpoint θ0, at 313 updates. Each row reports one original-text comparator and
+the rewritten conditions whose verbatim source gain over θ0 at least matches it. ∆AUROC is the
+Reference AUROC of the rewritten models minus that of the original-text models: the first two rows
+give the mean across matched pairs, the third gives the range across four matched runs, and the
+fourth gives a single matched-run difference. Counts in the notes are over matched pairs; intervals
+are paired document-bootstrap 95% intervals within each checkpoint, and those for TPR0/60 are
+approximate (Appendix D.4). The first two rows use repeated filler across all four corpora; the last
+two use non-repeating filler on Wikipedia and arXiv, where only Wikipedia SAGE runs reach the
+verbatim gain.
+Original-text comparator Rewrites reaching its gain
+∆AUROC
+Notes
+2.25% source quota, re-
+peated filler, 4 corpora
+Lexical and syntactic only, 23
+of 72 runs
++0.006
+TPR0/60 lower in 15 of 23 matched pairs;
+its approximate interval below zero in 2,
+above zero in 4, spanning zero in 17
+3.0% source quota, re-
+peated filler, 4 corpora
+Syntactic only, 4 of 72 runs
++0.013
+TPR0/60 lower in 2 of 4; its approximate
+interval below zero in 1, above zero in 1,
+spanning zero in 2
+Single-pass originals,
+non-repeating filler,
+Wikipedia and arXiv
+SAGE (Qwen3-32B) at 10%
+and 20% quota, all 4 runs; no
+arXiv or SAGE-R pairs
++0.009 to +0.059
+Reference AUROC at least that of the origi-
+nals in every matched run
+Multi-pass 5% source
+quota, non-repeating
+filler, Wikipedia and
+arXiv
+SAGE (Qwen3-32B) at 20%
+quota, seed 137 only, exceed-
+ing gain by 0.03 pp
+−0.023
+AUROC interval [−0.038, −0.011]; seed
+42 falls 0.03 pp short and its AUROC in-
+terval spans zero
+to masking alone. Against the multi-pass 5% unlaundered baseline under non-repeating filler, one
+seed of 20%-quota Wikipedia SAGE reaches the verbatim gain and shows lower Reference AUROC.
+These findings apply strictly to verbatim perplexity matching and do not carry over when matching
+on unseen-paraphrase gain below.
+Cross-checkpoint matching. A complementary comparison pairs later rewritten checkpoints (626 or
+1,252 updates) with the 313-update unlaundered model whenever the rewritten checkpoint’s gain over
+θ−
+lies between 0.85 and 1.50 times the unlaundered model’s, yielding 46 pairs (37 at 626 updates
+and 9 at 1,252 updates). Across all 46 pairs, the rewritten checkpoint exhibits lower Reference
+AUROC than the 313-update unlaundered model, and none reaches the unlaundered model’s gain
+over θ0: later checkpoints enter the θ−
+-referenced gain window primarily because θ−
+degrades
+under repeated filler cycling (Table 14), whereas their θ0-referenced gain starts and remains below
+the 313-update unlaundered baseline. For this reason, the controlled exposure comparisons above
+match models at 313 updates. Among these 46 cross-checkpoint pairs, target-only detectors do not
+consistently score rewritten checkpoints lower than the 313-update unlaundered baseline (Min-K++
+20% AUROC is lower in 31 of 46 pairs, with means of 0.574 for rewritten checkpoints versus 0.588
+for the unlaundered model). At the 30% quota and 1,252 updates, a same-checkpoint comparison
+shows that 36 of the 72 rewritten runs (all lexical or syntactic) exceed the 5%-quota unlaundered
+model in both gain over θ−
+and gain over θ0, and remain at least as detectable on average while also
+altering filler allocation.
+Matching on unseen-paraphrase gain M. To compare detectability without sharing the Reference
+detector’s verbatim likelihood signal, we match models on unseen-paraphrase gain M at 313 updates
+under non-repeating filler on Wikipedia and arXiv (Table 13). After quality filtering, the paraphrase
+evaluation sets comprise 419 source and 54 held-out documents on Wikipedia, and 301 source and 39
+held-out documents on arXiv, with four unseen paraphrases per document generated by Llama-3.1-8B-
+Instruct and Gemma-2-9B-IT in two styles each without target-model feedback. Within each corpus
+and seed, we linearly interpolate the Reference detector’s AUROC on verbatim originals as a function
+of M between the single-pass and 5%-quota unlaundered anchors, defining D = Ar − Aorig(Mr)
+as the rewrite-trained model’s AUROC minus this interpolated unlaundered benchmark at equal M;
+when Mr exceeds the 5%-quota anchor, D compares directly against the 5%-quota anchor, which
+30
+1620
+1621
+1622
+1623
+1624
+1625
+1626
+1627
+1628
+1629
+1630
+1631
+1632
+1633
+1634
+1635
+1636
+1637
+1638
+1639
+1640
+1641
+1642
+1643
+1644
+1645
+1646
+1647
+1648
+1649
+1650
+1651
+1652
+1653
+1654
+1655
+1656
+1657
+1658
+1659
+1660
+1661
+1662
+1663
+1664
+1665
+1666
+1667
+1668
+1669
+1670
+1671
+1672
+1673
+Under review as a conference paper at ICLR 2027
+can understate evasion if unlaundered detectability continues rising beyond the 5% quota. Under
+pre-specified decision rules, a pair is classified as harder to detect when both seeds’ 95% paired
+document-bootstrap intervals for D lie below zero at the largest matched M, as showing no clear
+reduction when both seeds’ interval lower bounds remain above −0.05 at the largest matched M
+within the anchor range, and as inconclusive otherwise. To ensure entity-masked structure-guided
+rewriting (SAGE-R) on arXiv spans the unlaundered anchor range, the evaluation includes 5%- and
+7%-quota runs selected strictly from their M values prior to AUROC evaluation.
+Table 13: Detection of rewritten models on verbatim originals at matched unseen-paraphrase
+gain M, at 313 updates under non-repeating filler (Pythia-1.4B, Qwen3-32B rewrites, two seeds
+per setting; 419 sources and 54 held-out originals on Wikipedia, 301 and 39 on arXiv). For each
+document, M averages the per-token log-loss reduction over θ0 (in nats) across four unseen para-
+phrases (Llama-3.1-8B-Instruct and Gemma-2-9B-IT, two styles each) and subtracts the held-out
+mean from the source mean. Within each corpus and seed, unlaundered Original training supplies two
+anchors: single pass (M = 0.0107, 0.0110 and Reference AUROC A = 0.911, 0.925 on Wikipedia;
+M = 0.0081, 0.0063 and A = 0.918, 0.908 on arXiv) and 5% quota (M = 0.0256, 0.0258 and
+A = 0.983, 0.992 on Wikipedia; M = 0.0177, 0.0180 and A = 0.985, 0.986 on arXiv). Each
+matched rewrite run (with Mr at least the single-pass Original anchor; on Wikipedia at the 10%
+quota, seed 137 of entity-masked SAGE-R falls below that anchor at M = 0.0102) is scored by
+D = Ar − Aorig(Mr), linearly interpolating Aorig between the anchors and comparing against the
+5% anchor above it. “Harder to detect” requires the 95% paired document-bootstrap interval of D
+(2,000 resamples) to lie below zero in both seeds at the largest matched M; “No clear reduction”
+requires its lower bound to exceed −0.05 in both seeds at the largest matched M within the anchor
+range. Ranges of M and verbatim original-text perplexity gain ∆PPL
+(0)
+S cover the matched runs on
+the same paraphrase-filtered source subsets.
+Corpus Rewrite Matched runs (quota) M (nats) ∆PPL
+(0)
+S (%) D on Ref. AUROC Intervals < 0 Outcome
+Wikipedia Lexical 5% 0.021 +4.95 to +5.00 −0.008 and +0.002 0 of 2 No clear reduction
+Wikipedia SAGE 5%, 10%, 20% 0.016 to 0.057 +3.92 to +6.78 −0.060 to −0.013 5 of 6 Inconclusive
+Wikipedia SAGE-R 10%, 20% 0.011 to 0.020 +2.62 to +2.68 −0.193 to −0.163 3 of 3 Harder to detect
+arXiv Lexical Single pass, 5% 0.007 to 0.017 +2.80 to +3.76 −0.092 to −0.057 4 of 4 Harder to detect
+arXiv SAGE 5%, 10%, 20% 0.013 to 0.045 +2.22 to +2.96 −0.173 to −0.092 6 of 6 Harder to detect
+arXiv SAGE-R 5%, 7%, 10%, 20% 0.011 to 0.035 +1.22 to +2.04 −0.257 to −0.205 8 of 8 Harder to detect
+Six-pair verdicts and the shift for Wikipedia SAGE. Matched on M, rewrite-trained models
+are harder to detect on verbatim originals in four of six rewrite-and-corpus pairs: SAGE-R on
+Wikipedia (D from −0.193 to −0.163), lexical paraphrasing on arXiv (D from −0.092 to −0.057),
+entity-preserving structure-guided rewriting (SAGE) on arXiv (D from −0.173 to −0.092), and
+SAGE-R on arXiv (D from −0.257 to −0.205). Lexical paraphrasing on Wikipedia shows no clear
+reduction (D of −0.008 and +0.002, with interval lower bounds above −0.05), while SAGE on
+Wikipedia is inconclusive (D from −0.060 to −0.013, with five of six matched intervals below zero;
+Table 13). Across all 29 matched runs, the Reference detector’s AUROC stays between 0.686 and
+0.971, confirming that every matched rewrite-trained model remains detectable. For Wikipedia SAGE
+at 10% and 20% quotas, the outcome diverges from verbatim perplexity matching because these
+models achieve M values of 0.031 to 0.057 nats, three to five times the single-pass unlaundered
+M of 0.011 nats, so the matching protocol evaluates them against the higher-exposure 5%-quota
+unlaundered anchor.
+Five-gram overlap and restructured-paraphrase controls. At the five-gram level, shared phrasing
+favors unlaundered runs and does not support wording overlap as the explanation for the lower
+detectability of rewrite-trained models: on Wikipedia, the unseen paraphrase queries share 33% of
+five-grams with verbatim originals versus 21% with lexical rewrites, 12% with SAGE rewrites, and
+2% with SAGE-R rewrites, and on arXiv they share 36% with verbatim originals versus 21% with
+lexical rewrites and 11% with SAGE rewrites. Evaluating M on paraphrases with restructured surface
+form leaves all six pair verdicts unchanged.
+D.5 NON-REPEATING FILLER AND THE PRETRAINED CHECKPOINT
+31
+1674
+1675
+1676
+1677
+1678
+1679
+1680
+1681
+1682
+1683
+1684
+1685
+1686
+1687
+1688
+1689
+1690
+1691
+1692
+1693
+1694
+1695
+1696
+1697
+1698
+1699
+1700
+1701
+1702
+1703
+1704
+1705
+1706
+1707
+1708
+1709
+1710
+1711
+1712
+1713
+1714
+1715
+1716
+1717
+1718
+1719
+1720
+1721
+1722
+1723
+1724
+1725
+1726
+1727
+Under review as a conference paper at ICLR 2027
+Table 14: Relative perplexity change against the pretrained checkpoint θ0 under the repeated
+filler pool (1,000 documents, 5% source quota, four corpora, two-seed means). Positive values
+mean lower perplexity than θ0. Columns 2–4 report relative reductions on the source originals (with
+“Rewrites” giving the mean across the nine rewriting conditions). “Runs improving” counts how
+many of the 72 rewritten runs beat θ0 on the source originals (with the number whose 95% paired
+document-bootstrap interval lies above zero in parentheses). The last column is the same reduction
+on 1,000 held-out Pile validation documents (disjoint from the filler pool) for originals, rewrites, and
+the filler-only model.
+Updates Original vs. θ0 Rewrites vs. θ0 Filler-only vs. θ0 Runs improving General Pile vs. θ0
+(%) (%) (%) (Orig. / Rew. / θ−
+)
+313 +5.98 +2.44 +0.09 72/72 (72) +0.39 / +0.17 / −0.22
+626 +9.68 +1.91 −5.15 54/72 (49) −4.74 / −5.12 / −7.14
+1,252 +14.29 −2.84 −23.08 26/72 (26) −24.34 / −25.40 / −34.81
+Trajectory dynamics relative to θ0 under the repeated pool. Table 14 compares all continued-
+trained models directly against the pretrained Pythia-1.4B initialization θ0 along the repeated-filler
+trajectories. At 313 updates, the filler-only model θ−
+is virtually unchanged relative to θ0 on the source
+originals (+0.09%), and all 72 rewritten trajectories improve over θ0. By 1,252 updates, cycling
+the 1,000-document filler pool degrades θ−
+substantially (−23.08%), leaving 26 of 72 rewritten
+trajectories above θ0 (down from 54 of 72 at 626 updates). General Pile validation perplexity follows
+the same trajectory: remaining within 0.4% of θ0 at 313 updates before rising by more than 24%
+across source-trained groups and 34.81% for θ−
+by 1,252 updates.
+The non-repeating filler control. To remove filler repetition, this control trains Pythia-1.4B at the
+5% quota across both seeds on Wikipedia and arXiv using 40,064 held-out documents from the Pile
+validation and test splits, each seen at most once. Evaluated conditions through 1,252 updates cover
+unlaundered training, fixed-prompt lexical paraphrasing, and SAGE (all generated by Qwen3-32B)
+on both corpora, plus SAGE-R (Qwen3-32B) on Wikipedia (with 313-update 5%-quota SAGE-R on
+arXiv included in the matched-gain evaluation of Appendix D.4). Under non-repeating filler, general
+Pile validation perplexity falls by 2.0% to 3.1% relative to θ0 at every checkpoint, θ−
+improves over
+θ0 on the source originals at 1,252 updates (+2.94% on Wikipedia and +2.47% on arXiv), and every
+tested rewritten trajectory maintains a positive gain over θ0 through 1,252 updates (Table 15). Because
+replacing the 1,000-document pool alters document composition and length alongside repetition, this
+control captures the combined effect of non-repeating background text. At 1,252 updates, rewritten
+models exhibit slightly higher perplexity than θ−
+on the 60 held-out same-domain originals (held-out
+gains of −0.17% to −3.46%, whereas unlaundered models improve slightly), but their larger source
+gains keep all source-minus-held-out margins positive. Reference detectability with the matched θ−
+baseline remains high at 1,252 updates for lexical paraphrasing and SAGE (at least 0.9465 AUROC
+on arXiv SAGE) and reaches 0.8410 on Wikipedia SAGE-R (versus 0.507 under target-only Min-K++
+20%).
+The public pretrained checkpoint as a reference. Substituting θ0 for θ−
+in the Reference detector
+preserves the AUROC ordering (unlaundered > lexical > SAGE) across all 14 matched comparison
+sets on Wikipedia (six sets each on Pythia-1.4B under repeated and non-repeating filler, plus two
+sets on Pythia-2.8B) and all six sets on arXiv. Because θ0 and continued-trained losses on Wikipedia
+were evaluated across different computing environments, small per-document offsets affect extreme
+single-negative thresholds more than ranking metrics, so we report AUROC rather than TPR0/60
+under the θ0 reference.
+D.6 UTILITY BEYOND VERBATIM TEXT
+While a positive gain on verbatim source originals confirms that a model learned from the injected
+texts, it does not establish how that learning transfers beyond exact surface wording. We evaluate
+five complementary probes across whole paraphrases, factual and content-word spans, and zero-shot
+factual cloze questions (Table 16).
+Probe design and evaluation protocol. Unseen paraphrases of both source and held-out documents
+are generated with an external model not used for any training rewrites (Llama-3.1-8B-Instruct,
+32
+1728
+1729
+1730
+1731
+1732
+1733
+1734
+1735
+1736
+1737
+1738
+1739
+1740
+1741
+1742
+1743
+1744
+1745
+1746
+1747
+1748
+1749
+1750
+1751
+1752
+1753
+1754
+1755
+1756
+1757
+1758
+1759
+1760
+1761
+1762
+1763
+1764
+1765
+1766
+1767
+1768
+1769
+1770
+1771
+1772
+1773
+1774
+1775
+1776
+1777
+1778
+1779
+1780
+1781
+Under review as a conference paper at ICLR 2027
+Table 15: Non-repeating filler control at 1,252 updates (40,064 Pile documents, Pythia-1.4B,
+5% quota, Wikipedia and arXiv, two-seed means; lexical paraphrasing and entity-preserving or
+entity-masked structure-guided rewrites, SAGE and SAGE-R, by Qwen3-32B; arXiv SAGE-R was
+not run at 1,252 updates). The S columns are relative perplexity reductions on the source originals
+against the pretrained checkpoint and the filler-only model; M is the unseen-paraphrase gain (member
+minus held-out per-token log-loss reduction over θ0, in nats) on the quality-filtered paraphrase cohorts
+(419 Wikipedia and 301 arXiv sources); the H column is the relative perplexity reduction on the
+60 held-out originals. AUROC and zero-false-positive recall (TPR0/60, the percentage of sources
+scored above all 60 held-out originals) use the filler-only Reference detector.
+Corpus Condition S vs. θ0 (%) S vs. θ−
+(%) M (nats) H vs. θ−
+(%) Ref. AUROC TPR0/60 (%)
+Wikipedia Original +19.36 +16.91 0.1001 +0.33 1.0000 100.0
+Wikipedia Lexical +12.60 +9.95 0.0819 −0.17 0.9988 94.8
+Wikipedia SAGE +9.70 +6.97 0.0661 −0.80 0.9878 86.2
+Wikipedia SAGE-R +4.54 +1.65 0.0222 −0.31 0.8410 43.2
+arXiv Original +15.67 +13.54 0.0768 +0.30 1.0000 100.0
+arXiv Lexical +9.06 +6.75 0.0648 −1.44 0.9962 95.6
+arXiv SAGE +5.79 +3.41 0.0520 −3.46 0.9465 73.8
+Filler-only on sources vs. θ0 Wikipedia +2.94%; arXiv +2.47%
+Table 16: Non-verbatim utility probes. Each row defines one probe, its measured quantity, and
+the outcome across conditions and seeds. The factual-minus-non-factual row reports the source-
+minus-held-out difference in within-paraphrase per-token gain between factual spans and non-factual
+content words with similar loss under θ0. Intervals are 95% paired document-bootstrap intervals
+within each checkpoint.
+Probe and scope Quantity measured Outcome
+Whole unseen para-
+phrases (Wikipedia,
+repeated filler; 18
+checkpoints across 3
+conditions at 313, 626,
+and 1,252 updates in 2
+seeds)
+Source-minus-held-out difference
+in relative perplexity reduction on
+unseen paraphrases
+95% intervals above zero in all 18 checkpoints (syn-
+tactic rewriting and both SAGE generators)
+Summed factual spans
+(Wikipedia, non-
+repeating filler)
+Source-minus-held-out difference
+in conditional log-likelihood gain,
+summed per entity, date, or num-
+ber span, vs. θ−
+Intervals above zero for lexical paraphrasing from
+313 updates and for SAGE at 1,252 updates in both
+seeds; spans zero for SAGE-R at every checkpoint
+Per-token content words
+(Wikipedia and arXiv,
+non-repeating filler)
+Source-minus-held-out difference
+in conditional log-likelihood gain
+per content-word token vs. θ−
+Original above zero at every checkpoint; at 1,252
+updates, above zero for lexical paraphrasing on both
+corpora and for Wikipedia SAGE-R in one seed;
+SAGE intervals span zero
+Factual minus matched
+non-factual (Wikipedia,
+1,252 updates)
+Source-minus-held-out difference
+in within-paraphrase per-token
+gain, factual spans minus non-
+factual content words matched on
+θ0 loss, compared between source
+and held-out documents
+Intervals span zero in every condition and seed;
+no fact-specific advantage was detected. Per-token
+factual-span gains: 0.057 to 0.063 nats per token for
+SAGE; 0.127 to 0.139 for Original
+Four-way cloze
+(Wikipedia, 313
+updates, 5% quota)
+Top-1 conditional log-likelihood
+accuracy, one true answer and
+three distractors
+Failed positive control: Original 33.3%, filler-only
+33.3%, pretrained θ0 32.5%
+and also Gemma-2-9B-IT for the span-level probes, whereas training rewrites use Qwen3-32B
+or Llama-3.3-70B-Instruct), ensuring that generic adaptation to paraphrase phrasing affects both
+cohorts equally. The whole-document probe reports the source-minus-held-out difference in relative
+33
+1782
+1783
+1784
+1785
+1786
+1787
+1788
+1789
+1790
+1791
+1792
+1793
+1794
+1795
+1796
+1797
+1798
+1799
+1800
+1801
+1802
+1803
+1804
+1805
+1806
+1807
+1808
+1809
+1810
+1811
+1812
+1813
+1814
+1815
+1816
+1817
+1818
+1819
+1820
+1821
+1822
+1823
+1824
+1825
+1826
+1827
+1828
+1829
+1830
+1831
+1832
+1833
+1834
+1835
+Under review as a conference paper at ICLR 2027
+perplexity reduction on Wikipedia trajectories under repeated filler. The span-level probes evaluate
+checkpoints trained under non-repeating filler and measure the source-minus-held-out difference in
+conditional log-likelihood gain over θ−
+across three granularities: summed per factual span (entities,
+dates, and numbers), averaged per token across content words, and the within-paraphrase per-token
+contrast between factual spans and non-factual content words matched on θ0 loss. Finally, the
+four-way factual cloze probe evaluates 313-update checkpoints at the 5% quota under repeated filler
+by scoring one ground-truth completion against three distractors via conditional log-likelihood.
+Empirical outcomes across probes. On the whole-document paraphrase probe, all 18 evaluated
+Wikipedia checkpoints (syntactic rewriting with Qwen3-32B and SAGE with both generators across
+313, 626, and 1,252 updates and both seeds) exhibit 95% bootstrap intervals strictly above zero,
+confirming that sequence-modeling gains transfer to unseen paraphrases of the injected sources. On
+the span probes, lexical paraphrasing and SAGE transfer positive summed likelihood gains to factual
+spans by 1,252 updates, whereas for SAGE-R summed factual-span transfer remains indistinguishable
+from zero at every checkpoint (with only per-token content-word transfer reaching significance in
+one seed at 1,252 updates). Crucially, the within-paraphrase contrast between factual spans and
+loss-matched non-factual content words spans zero in every condition and seed, indicating general
+distributional sequence adaptation rather than selective fact memorization. Consistently, on the
+four-way factual cloze test at 313 updates, unlaundered training achieves 33.3% top-1 accuracy,
+matching the unexposed filler-only baseline θ−
+(33.3%, versus 32.5% on θ0); because the probe fails
+its positive control even under verbatim training, zero-shot factual extraction remains open (Allen-Zhu
+& Li, 2024).
+SAGE-R illustrates the sanity-check role of positive gain. Under non-repeating Wikipedia filler at
+1,252 updates, models trained on SAGE-R rewrites retain +4.54% verbatim gain over θ0 and +1.65%
+over θ−
+with a positive source-minus-held-out margin, even though summed factual-span transfer
+never separates from zero (under non-repeating Wikipedia filler, SAGE-R still supervises 70.2% of
+source tokens across non-entity vocabulary and syntax). In the primary repeated-filler trajectories,
+SAGE-R incurs the largest lost gain among all conditions in 23 of 24 corpus–seed–checkpoint groups
+(Appendix D.1). A positive gain (∆PPLS > 0) therefore serves strictly as a sanity check against
+model collapse, whereas lost gain quantifies how much modeling utility laundering forfeits.
+E DETECTOR COVERAGE, STRICT OPERATING POINTS, AND SOURCE QUOTA
+The main text fixes four detector variants and follows them along both training axes. This appendix
+reports all ten evaluated variants, compares AUROC with the attainable true-positive rates at strict
+thresholds, and gives the uncertainty attached to the changes in detection along training and across
+source quotas. The five training settings are the three checkpoints of the training-length trajectories
+and the 30% and 50% quotas at 1,252 updates; the 1,252-update, 5% models belong to both axes and
+are counted once.
+E.1 ALL TEN DETECTOR VARIANTS
+Table 17 reports the ten variants grouped by the resources they require. Every target-only variant
+shows the dependence on training seen for Loss and Min-K++ 20% in Figure 5. After 313 updates at
+the 5% quota, the Original means of the eight target-only variants lie between 0.502 (Zlib) and 0.595
+(Min-K++ 10%), so none of them has much to lose to rewriting. At the 30% quota the same means
+lie between 0.940 and 0.995, and at 50% between 0.997 and 1.000, while the rewritten means stay
+between 0.678 and 0.779. Within a family, the choice of k changes the means by at most 0.014 for
+Min-K and 0.047 for Min-K++. At the 5% quota Min-K++ is stronger than Min-K, Loss, and Zlib
+for both Original and rewritten training, and Zlib tracks Loss closely throughout.
+ReCaLL, which additionally uses held-out text as a prefix, follows a similar training-dependent
+pattern: with the three held-out originals that serve as its prefix excluded from the negatives, leaving
+57 (Appendix C.1), its Original mean rises from 0.556 to 1.000 across the settings, and at the 50%
+quota its rewritten mean of 0.816 is the highest of all variants other than Reference. Its prefix can
+shorten the scored part of each query (Appendix C.1), so these values describe this implementation.
+Reference, which uses the equal-update filler-only model, has the highest means in every setting:
+0.983 to 1.000 for Original and 0.820 to 0.965 for rewritten training. Its advantage over the other
+variants remains large after rewriting, but nearly vanishes under Original training at the highest quota.
+34
+1836
+1837
+1838
+1839
+1840
+1841
+1842
+1843
+1844
+1845
+1846
+1847
+1848
+1849
+1850
+1851
+1852
+1853
+1854
+1855
+1856
+1857
+1858
+1859
+1860
+1861
+1862
+1863
+1864
+1865
+1866
+1867
+1868
+1869
+1870
+1871
+1872
+1873
+1874
+1875
+1876
+1877
+1878
+1879
+1880
+1881
+1882
+1883
+1884
+1885
+1886
+1887
+1888
+1889
+Under review as a conference paper at ICLR 2027
+Table 17: AUROC of all ten evaluated detector variants, grouped by the resources they require. Each
+entry is the equal-weight mean of separately evaluated cells: Orig. over the 8 corpus–seed cells of
+Original training, Rew. over the 72 corpus–seed–condition cells of the nine rewriting conditions.
+Scores are evaluated on the cohort retained for each model’s training, which equals the shared cohort
+except for eight Pile-CC conditions (465 rather than 464 sources); ReCaLL is scored against the 57
+held-out originals that remain after removing the three documents used as its prefix (Appendix C.1).
+The 1,252-update, 5% models are counted once.
+5% source quota 1,252 updates
+313 updates 626 updates 1,252 updates 30% quota 50% quota
+Detector Orig. Rew. Orig. Rew. Orig. Rew. Orig. Rew. Orig. Rew.
+Target model only
+Loss 0.507 0.489 0.550 0.508 0.627 0.539 0.947 0.693 0.997 0.745
+Zlib 0.502 0.486 0.542 0.502 0.616 0.532 0.940 0.678 0.997 0.729
+Min-K 10% 0.530 0.506 0.581 0.527 0.674 0.562 0.985 0.724 1.000 0.769
+Min-K 20% 0.525 0.503 0.577 0.525 0.668 0.560 0.982 0.727 0.999 0.775
+Min-K 30% 0.520 0.499 0.571 0.521 0.660 0.556 0.976 0.722 0.999 0.771
+Min-K++ 10% 0.595 0.549 0.685 0.586 0.803 0.633 0.995 0.743 0.998 0.730
+Min-K++ 20% 0.588 0.541 0.681 0.578 0.807 0.632 0.995 0.771 0.998 0.763
+Min-K++ 30% 0.583 0.535 0.676 0.572 0.802 0.627 0.995 0.779 0.998 0.777
+Auxiliary text
+ReCaLL (57 neg.) 0.556 0.521 0.630 0.551 0.745 0.596 0.993 0.781 1.000 0.816
+Additional model
+Reference 0.983 0.820 0.997 0.881 0.996 0.901 1.000 0.965 1.000 0.952
+For the six additional variants, a zero-false-positive rate saved by an earlier calculator is kept with the
+per-cell records; the operating points below use the full-vertex estimator for the four fixed variants.
+Two patterns across the rewriting conditions complement these variant-level comparisons. First,
+averaged across the four corpora and two seeds, the two syntactic restructuring conditions produce
+the highest mean AUROC for the Reference detector among the nine rewriting conditions at the 5%
+quota across all three training durations, though their lead over the next rewriting condition narrows
+to near zero at the 30% and 50% quotas as the lexical and syntactic conditions approach ceiling; on
+individual corpora the ordering can differ. Second, models trained on text rewritten with SAGE-R
+remain the hardest to detect: averaged across the four corpora and two seeds, detectors that inspect
+only the audited model’s own outputs (Loss, Min-K 20%, and Min-K++ 20%) as well as ReCaLL
+(which requires held-out prefix text) achieve mean AUROCs between 0.48 and 0.59 across all five
+training settings, while the AUROC of the Reference detector remains well below that achieved under
+the other rewriting conditions.
+E.2 STRICT OPERATING POINTS
+Table 18 places AUROC beside the attainable true-positive rates at zero, three, and six false positives
+among the 60 held-out originals. The strict threshold separates audits that look alike by AUROC.
+Under Original training at the 30% quota, Loss reaches a mean AUROC of 0.947 but detects only
+38.0% of the sources above every held-out original, whereas Min-K++ 20% reaches 0.995 and 85.6%.
+Reference under Original training detects fewer sources at zero false positives after 1,252 updates
+(80.9%) than after 626 (87.3%), although its AUROC barely changes; allowing three false positives
+raises both to above 99%. Rewritten training keeps Reference well below these rates at every setting,
+for example 40.6% at zero false positives after 1,252 updates, rising to 77.2% when six false positives
+are allowed.
+High AUROC leaves the strict rate largely undetermined. Figure 9(a) plots the zero-false-positive
+rate against Reference AUROC for all 400 matched cells. Among the 198 cells with AUROC of at
+least 0.95, the rate ranges from 5.0% to 100%; the lowest is Syntactic Qwen on Pile-CC at seed 42
+after 1,252 updates, with AUROC 0.957, which detects 81.0% of its sources once three false positives
+are allowed. The zero-false-positive threshold is set by the single highest-scoring held-out original of
+each model, so one negative can decide it.
+35
+1890
+1891
+1892
+1893
+1894
+1895
+1896
+1897
+1898
+1899
+1900
+1901
+1902
+1903
+1904
+1905
+1906
+1907
+1908
+1909
+1910
+1911
+1912
+1913
+1914
+1915
+1916
+1917
+1918
+1919
+1920
+1921
+1922
+1923
+1924
+1925
+1926
+1927
+1928
+1929
+1930
+1931
+1932
+1933
+1934
+1935
+1936
+1937
+1938
+1939
+1940
+1941
+1942
+1943
+Under review as a conference paper at ICLR 2027
+Table 18: AUROC and attainable true-positive rates of the four fixed detector variants on the shared
+queries. TPR columns give the percentage of source originals detected when at most 0, 3 or 6 of the
+60 held-out originals score at or above the threshold (FP ≤ 0, 3, 6; empirical FPR bounds of 1%, 5%
+and 10%), read from the full empirical ROC. Entries are equal-weight means over the 8 Original cells
+(corpus–seed) and the 72 rewritten cells (corpus–seed–condition, nine conditions) of each setting.
+Original training Rewritten training
+TPR (%), FP ≤ TPR (%), FP ≤
+Detector and setting AUROC 0 3 6 AUROC 0 3 6
+Reference
+313 updates, 5% 0.983 86.1 92.9 96.0 0.820 31.2 52.7 60.9
+626 updates, 5% 0.997 87.3 99.5 99.8 0.881 39.6 62.8 72.0
+1,252 updates, 5% 0.996 80.9 99.6 99.8 0.901 40.6 67.3 77.2
+1,252 updates, 30% 1.000 100.0 100.0 100.0 0.965 81.2 88.6 91.7
+1,252 updates, 50% 1.000 100.0 100.0 100.0 0.952 77.7 85.8 88.2
+Loss
+313 updates, 5% 0.507 1.5 5.9 8.5 0.489 1.3 5.3 7.8
+626 updates, 5% 0.550 2.1 7.4 10.3 0.508 1.6 5.9 8.3
+1,252 updates, 5% 0.627 3.4 10.1 15.1 0.539 2.0 6.6 9.7
+1,252 updates, 30% 0.947 38.0 70.1 82.3 0.693 8.1 18.2 25.8
+1,252 updates, 50% 0.997 88.7 99.1 99.8 0.745 13.2 27.9 36.5
+Min-K 20%
+313 updates, 5% 0.525 1.6 6.3 10.5 0.503 1.4 5.4 9.2
+626 updates, 5% 0.577 2.7 8.7 13.3 0.525 1.7 6.7 9.8
+1,252 updates, 5% 0.668 5.8 14.3 21.6 0.560 2.8 8.2 11.4
+1,252 updates, 30% 0.982 65.8 90.6 95.1 0.727 12.8 25.9 34.0
+1,252 updates, 50% 0.999 98.0 99.9 99.9 0.775 19.9 37.9 46.6
+Min-K++ 20%
+313 updates, 5% 0.588 1.6 10.4 16.7 0.541 1.4 7.9 13.5
+626 updates, 5% 0.681 3.7 20.4 26.6 0.578 2.2 11.8 17.3
+1,252 updates, 5% 0.807 9.5 39.5 49.3 0.632 3.9 17.3 23.9
+1,252 updates, 30% 0.995 85.6 99.7 99.7 0.771 18.1 42.8 52.7
+1,252 updates, 50% 0.998 99.1 99.8 99.8 0.763 23.9 42.3 51.2
+Reversals concentrate at the strictest threshold. Section 4.3 counts the pairs of rewritten conditions,
+within one corpus and seed, that the AUROC of the Reference detector and the zero-false-positive rate
+order differently: 38 of 288 pairs after 1,252 updates. Reversals occur in both seeds, with 21 of the
+144 within-corpus pairs reversed in seed 42 and 17 of 144 in seed 137, but only 8 within-corpus pairs
+reverse in the same direction in both seeds, so individual reversals are seed-sensitive. Comparing
+AUROC with the rates at three or six false positives instead gives fewer reversed pairs: 12 and 13
+after 1,252 updates. After 313 updates the counts at zero, three, and six false positives are 42, 28, and
+16, and after 626 updates 36, 14, and 11. At the 30% and 50% quotas they are 9, 7, and 5 and 11, 8,
+and 5. Panels (b) and (c) of Figure 9 show how a reversal arises. On Pile-CC, for the models trained
+on text rewritten with SAGE by Llama-3.3-70B-Instruct (i.e., SAGE Llama) and by Qwen3-32B
+(i.e., SAGE Qwen), the AUROC of the Reference detector is higher for the SAGE Llama model in
+both seeds, but the detector places more of the SAGE Qwen model’s sources above every negative.
+With one false positive allowed, the Reference detector already detects more sources from the SAGE
+Llama model at seed 42 (27.6% against 22.8%), and with two false positives it does so at both seeds.
+The same panels show Original training at seed 42 rising from 26.5% to 88.1% of its sources when a
+single false positive is allowed.
+E.3 SOURCE QUOTA AND THE UNCERTAINTY OF DETECTION CHANGES
+The quota comparison raises the source share at a fixed 1,252 updates, which also displaces filler and
+reduces total input (Appendix B.4), so it describes a combined change in training. The matched point
+estimates in Section 4.2 show every one of the 80 cells higher at both 30% and 50% than at 5%, with
+57 of the 72 rewritten cells lower at 50% than at 30%. Paired document-bootstrap 95% intervals for
+the change in the Reference detector’s AUROC, which resample documents within a fixed checkpoint
+36
+1944
+1945
+1946
+1947
+1948
+1949
+1950
+1951
+1952
+1953
+1954
+1955
+1956
+1957
+1958
+1959
+1960
+1961
+1962
+1963
+1964
+1965
+1966
+1967
+1968
+1969
+1970
+1971
+1972
+1973
+1974
+1975
+1976
+1977
+1978
+1979
+1980
+1981
+1982
+1983
+1984
+1985
+1986
+1987
+1988
+1989
+1990
+1991
+1992
+1993
+1994
+1995
+1996
+1997
+Under review as a conference paper at ICLR 2027
+0.6 0.7 0.8 0.9 1.0
+Reference AUROC
+0
+20
+40
+60
+80
+100
+TPR
+at
+zero
+false
+positives
+(%)
+(a) All settings
+rewritten (360 cells)
+Original (40 cells)
+0 1 2 3 4 5 6
+False positives allowed (of 60)
+0
+20
+40
+60
+80
+100
+(b) Pile-CC, seed 42
+Original (0.985)
+Syntactic Qwen (0.957)
+SAGE Qwen (0.816)
+SAGE Llama (0.877)
+0 1 2 3 4 5 6
+False positives allowed (of 60)
+(c) Pile-CC, seed 137
+Original (0.991)
+Syntactic Qwen (0.963)
+SAGE Qwen (0.832)
+SAGE Llama (0.884)
+Figure 9: AUROC and strict operating points of Reference. (a) Percentage of sources scored above
+every held-out original against AUROC, for all 400 matched Reference cells: ten conditions, four
+corpora, two seeds, and five training settings. (b, c) The Pile-CC example discussed in Section 4.3,
+after 1,252 updates at a 5% quota: the largest attainable TPR when at most 0, 1, . . . , 6 of the 60
+held-out originals may score at or above the threshold, read from the full empirical ROC; the legend
+gives each model’s AUROC. Lines between integer false-positive counts are visual guides. This
+example is shown because the main text discusses it, not as a typical cell.
+and do not cover seed variation, attach uncertainty to both patterns. The saved intervals for changes
+from 5% compare each higher quota with 5%. For the change from 30% to 50%, about half of the
+72 rewritten comparisons show a decline beyond document-resampling variation, and no interval
+indicates a rise: the paired interval lies below zero in 37, spans zero in 35, and lies above zero in
+none.
+Figure 10 shows the saved intervals for the change in Reference AUROC from the 5% quota. They
+were computed on the retained cohorts, with 2,000 paired document-bootstrap replicates that resample
+documents for fixed checkpoints, and are not intervals for the matched AUROCs. All 160 point
+estimates are positive. For the rewritten models the interval lies above zero in 71 of 72 cells at 30%
+and 59 of 72 at 50%, and every rewritten interval that includes zero belongs to SAGE-R. For Original
+training the change is small because the AUROC is already near 1 at 5%, and its interval includes
+zero in three cells at 30% and four at 50%.
+Table 19 summarizes all saved intervals for detection changes, including the change in each condition’s
+AUROC gap to its comparator. At the higher quotas the gap between each lexical, syntactic, or SAGE
+condition and Original narrows with an interval above zero in all 56 cells at both quotas, whereas the
+comparison between the two SAGE-R generators includes zero in 15 of 16 cells. Along training, the
+same gap to Original narrows with an interval above zero in 40 of 56 cells by 626 updates and 38 of 56
+by 1,252 updates, and no interval lies below zero. On these retained-cohort intervals, about two-thirds
+of the narrowing described in Appendix D.1 for the lexical, syntactic, and SAGE conditions therefore
+exceeds document-resampling variation. For SAGE-R Qwen against SAGE-R Llama, three of the
+sixteen training-length intervals lie below zero and the rest include it.
+E.4 TESTING A COLLECTION OF DOCUMENTS
+Test formulation and null calibration. To test dataset-level use without fitting per-checkpoint
+feature weights on small negative cohorts (as in Dataset Inference (Maini et al., 2021; 2024), where
+splitting |H| = 60 would leave too few test negatives), we apply a parameter-free one-sided Mann–
+Whitney U test (p < 0.01) comparing all source originals of a corpus (∼470 documents) against
+its 60 held-out originals (57 for ReCaLL after excluding its three prefix documents; Appendix C.1).
+The test evaluates whether a randomly drawn source scores higher than a randomly drawn held-out
+original more often than chance. As a null calibration check on unexposed models, we apply the
+test to the six filler-only (θ−
+) checkpoints (two seeds at 313, 626, and 1,252 updates) across all four
+37
+1998
+1999
+2000
+2001
+2002
+2003
+2004
+2005
+2006
+2007
+2008
+2009
+2010
+2011
+2012
+2013
+2014
+2015
+2016
+2017
+2018
+2019
+2020
+2021
+2022
+2023
+2024
+2025
+2026
+2027
+2028
+2029
+2030
+2031
+2032
+2033
+2034
+2035
+2036
+2037
+2038
+2039
+2040
+2041
+2042
+2043
+2044
+2045
+2046
+2047
+2048
+2049
+2050
+2051
+Under review as a conference paper at ICLR 2027
+Qwen
+Llama
+Qwen
+sel.
+Qwen
+Qwen
+sel.
+Qwen
+Llama
+Qwen
+Llama
+0.0
+0.1
+0.2
+Reference
+AUROC
+change
+from
+the
+5%
+quota
+Original Lexical Syntactic SAGE SAGE-R
+arXiv
+Qwen
+Llama
+Qwen
+sel.
+Qwen
+Qwen
+sel.
+Qwen
+Llama
+Qwen
+Llama
+Original Lexical Syntactic SAGE SAGE-R
+Wikipedia
+Qwen
+Llama
+Qwen
+sel.
+Qwen
+Qwen
+sel.
+Qwen
+Llama
+Qwen
+Llama
+0.0
+0.1
+0.2
+Reference
+AUROC
+change
+from
+the
+5%
+quota
+Original Lexical Syntactic SAGE SAGE-R
+Pile-CC
+Qwen
+Llama
+Qwen
+sel.
+Qwen
+Qwen
+sel.
+Qwen
+Llama
+Qwen
+Llama
+Original Lexical Syntactic SAGE SAGE-R
+PubMed
+30% quota 50% quota seed 42 seed 137
+Figure 10: Change in Reference AUROC from the 5% to the 30% and 50% source quotas at
+1,252 updates, with saved checkpoint-conditional 95% paired document-bootstrap intervals (2,000
+replicates). Filled markers show seed 42 and open markers seed 137. The intervals are computed on
+each model’s retained training cohort (465 rather than 464 Pile-CC sources for the eight conditions
+other than SAGE-R) and describe document resampling for fixed checkpoints.
+corpora (24 checks per detector), scored both by raw Loss and by a cross-seed Reference detector
+that pairs each θ−
+checkpoint against the other seed’s equal-update θ−
+checkpoint. Neither detector
+produces a single false alarm across any of the 24 null checks.
+Empirical recovery across access tiers and exposure. Aggregating document scores into a collec-
+tion test recovers substantial audit power where strict single-document recall fails (Table 20). With
+the matched θ−
+reference, the collection test flags 71 of 72 rewritten models already at 313 updates
+(missing only SAGE-R with Llama-3.3-70B-Instruct on Pile-CC, seed 137) and all 72 of 72 from
+626 updates onward. Reference-free detectors require longer exposure to accumulate collection-level
+signal: under the primary repeated filler pool at the 5% quota, target-only Min-K++ 20% flags 0 of 72
+rewritten models at 313 updates (where neither Loss nor ReCaLL flags any rewritten model), rises to
+29 of 72 at 626 updates, and flags 54 of 72 at 1,252 updates (catching 53 of 56 lexical, syntactic, and
+SAGE models while missing 15 of 16 entity-masked SAGE-R models), despite detecting only 3.9%
+of individual sources at TPR0/60. On Wikipedia at 626 and 1,252 updates, target-only detectors
+exhibit higher AUROC under the repeated filler pool than under non-repeating filler (at 1,252 updates,
+Min-K++ 20% reaches 0.825 vs. 0.728 on Original, 0.684 vs. 0.620 on lexical paraphrasing, and
+0.631 vs. 0.587 on SAGE), indicating that part of the late-stage target-only gain under repeated
+filler reflects background pool repetition; under non-repeating Wikipedia filler at 1,252 updates, the
+Min-K++ 20% collection test still flags both seeds of lexical paraphrasing (p = 0.0014 and 0.0011)
+though not SAGE (p = 0.016 and 0.012), whereas Reference flags both.
+E.5 QUERYING WITH PARAPHRASES
+38
+2052
+2053
+2054
+2055
+2056
+2057
+2058
+2059
+2060
+2061
+2062
+2063
+2064
+2065
+2066
+2067
+2068
+2069
+2070
+2071
+2072
+2073
+2074
+2075
+2076
+2077
+2078
+2079
+2080
+2081
+2082
+2083
+2084
+2085
+2086
+2087
+2088
+2089
+2090
+2091
+2092
+2093
+2094
+2095
+2096
+2097
+2098
+2099
+2100
+2101
+2102
+2103
+2104
+2105
+Under review as a conference paper at ICLR 2027
+Table 19: Saved checkpoint-conditional 95% paired document-bootstrap intervals for detection
+changes, classified by whether they lie above zero, include zero or lie below zero. All intervals come
+from the retained-cohort analyses (2,000 resamples; seed 20260916 for the training-length gaps,
+20260918 for the quota comparisons) and describe document resampling for fixed checkpoints. The
+AUROC gap is the condition’s AUROC minus its comparator’s at the same setting.
+Comparison Setting Intervals Above 0 Include 0 Below 0
+Reference AUROC at the higher quota minus at 5%
+Original 30% 8 5 3 0
+Original 50% 8 4 4 0
+Nine rewriting conditions 30% 72 71 1 0
+Nine rewriting conditions 50% 72 59 13 0
+Change in the AUROC gap from the 5% quota
+Lexical, syntactic, SAGE vs. Original 30% 56 56 0 0
+Lexical, syntactic, SAGE vs. Original 50% 56 56 0 0
+SAGE-R Qwen vs. SAGE-R Llama 30% 8 1 7 0
+SAGE-R Qwen vs. SAGE-R Llama 50% 8 0 8 0
+Change in the AUROC gap from 313 updates
+Lexical, syntactic, SAGE vs. Original 626 56 40 16 0
+Lexical, syntactic, SAGE vs. Original 1,252 56 38 18 0
+SAGE-R Qwen vs. SAGE-R Llama 626 8 0 7 1
+SAGE-R Qwen vs. SAGE-R Llama 1,252 8 0 6 2
+Table 20: Collection-level Mann–Whitney U test (p < 0.01): models flagged per training setting
+and detector. For each detector, three sub-columns give the number of Original models flagged out
+of 8, rewritten models flagged out of 72, and SAGE-R models flagged out of 16; the 16 SAGE-R
+models are a subset of the 72 rewritten models. The test compares all source originals of a corpus
+(approximately 470) against the 60 held-out originals (57 for ReCaLL) per model. At the 5% quota
+(the first three rows), the filler-only models produce zero false alarms in 24 checks each on Loss and
+on cross-seed Reference, where the Reference detector scores each filler-only checkpoint against
+the other seed’s filler-only checkpoint at the same update count; the 24 checks cover six filler-only
+checkpoints (two seeds at three update counts) scored on each of four corpora.
+Training setting Loss Min-K++ 20% ReCaLL (57 neg.) Reference
+Orig. Rew. SAGE-R Orig. Rew. SAGE-R Orig. Rew. SAGE-R Orig. Rew. SAGE-R
+313 up., 5% quota 0 0 0 4 0 0 0 0 0 8 71 15
+626 up., 5% quota 0 0 0 8 29 0 8 5 0 8 72 16
+1,252 up., 5% quota 8 2 0 8 54 1 8 42 0 8 72 16
+1,252 up., 30% quota 8 56 0 8 64 8 8 64 8 8 72 16
+1,252 up., 50% quota 8 59 3 8 64 8 8 64 8 8 72 16
+Passive multi-paraphrase protocol. Whereas Li et al. (2026) iteratively rewrite queries using
+target-model feedback, we evaluate a passive multi-paraphrase audit without target feedback. For
+each query document, two external instruction models (Llama-3.1-8B-Instruct and Gemma-2-9B-IT)
+each generate two paraphrases across close and restructured styles, yielding four fixed paraphrases
+per document over which each detector’s score is averaged. After quality filtering, the evaluation
+cohorts retain 419 of 460 sources and 54 of 60 held-out originals on Wikipedia, and 301 of 471
+sources and 39 of 60 held-out originals on arXiv. We audit 34 models trained on Qwen3-32B rewrites:
+the non-repeating-filler Pythia-1.4B trajectories on Wikipedia (lexical, SAGE, and SAGE-R) and
+arXiv (lexical and SAGE) across 313, 626, and 1,252 updates and both seeds, plus the 313-update
+Pythia-2.8B Wikipedia models under repeated filler (lexical and SAGE). Collection-level decisions
+apply the Mann–Whitney test with Holm step-down adjustment across each model’s test family
+(Table 21).
+Detection outcomes under paraphrase averaging. Under reference calibration (using either θ−
+or
+θ0), averaging scores across the four paraphrases flags every tested rewritten model at the collection
+level (Holm-adjusted p < 0.01, with maximum adjusted p-values of 0.0087 under θ0 and 0.0026
+under θ−
+). Notably, under the θ0 reference, paraphrase averaging recovers collection-level detection
+39
+2106
+2107
+2108
+2109
+2110
+2111
+2112
+2113
+2114
+2115
+2116
+2117
+2118
+2119
+2120
+2121
+2122
+2123
+2124
+2125
+2126
+2127
+2128
+2129
+2130
+2131
+2132
+2133
+2134
+2135
+2136
+2137
+2138
+2139
+2140
+2141
+2142
+2143
+2144
+2145
+2146
+2147
+2148
+2149
+2150
+2151
+2152
+2153
+2154
+2155
+2156
+2157
+2158
+2159
+Under review as a conference paper at ICLR 2027
+Table 21: Reference and target-only detection with original-text and paraphrased queries.
+Entries are AUROC for seed 42 / seed 137 on the cohorts that survive paraphrase filtering. “Original”
+scores the verbatim documents; “Para.” averages the score over four fixed paraphrases per document.
+The filler-only reference uses the matched θ−
+; the pretrained reference uses θ0. Pythia-1.4B models
+use non-repeating filler; Pythia-2.8B models use the repeated filler pool. Every rewritten model listed
+here is flagged by the collection test with averaged paraphrases under both references (Holm-adjusted
+p < 0.01).
+Filler-only reference Pretrained reference Min-K++ 20%
+Corpus Model Rewrite Updates Original Para. Original Para. Para.
+Wikipedia 1.4B Lexical 1,252 1.000 / 0.998 0.999 / 0.999 0.996 / 0.996 0.993 / 0.993 0.651 / 0.650
+Wikipedia 1.4B SAGE 1,252 0.989 / 0.987 0.976 / 0.977 0.962 / 0.962 0.960 / 0.962 0.623 / 0.622
+Wikipedia 1.4B SAGE-R 1,252 0.859 / 0.831 0.872 / 0.842 0.772 / 0.750 0.828 / 0.814 0.546 / 0.547
+Wikipedia 1.4B SAGE-R 313 0.658 / 0.653 0.676 / 0.650 0.594 / 0.590 0.648 / 0.624 0.529 / 0.526
+arXiv 1.4B Lexical 1,252 0.994 / 0.995 0.998 / 1.000 0.997 / 0.998 0.997 / 0.997 0.653 / 0.646
+arXiv 1.4B SAGE 1,252 0.923 / 0.930 0.959 / 0.966 0.940 / 0.941 0.957 / 0.959 0.618 / 0.616
+Wikipedia 2.8B Lexical 313 0.942 / 0.961 0.910 / 0.928 0.899 / 0.905 0.899 / 0.900 0.596 / 0.599
+Wikipedia 2.8B SAGE 313 0.881 / 0.908 0.840 / 0.859 0.833 / 0.848 0.826 / 0.837 0.579 / 0.582
+Table 22: Agreement between training seeds 42 and 137 across five training settings. Mean
+and maximum absolute differences are over the 36 corpus–condition combinations per seed. Rank
+correlations (Spearman ρ) compare how the two seeds order the nine rewriting conditions after
+averaging each condition over the four corpora. Per-seed TPR0/60 values are percentages; absolute
+differences in TPR0/60 are in percentage points. Source utility differences are in percentage points
+of gain.
+Ref. AUROC AUROC |∆| ρ (AUROC TPR0/60 (%) TPR0/60 |∆| Utility |∆|
+Setting Seed 42 Seed 137 Mean Max / Utility) Seed 42 Seed 137 Mean Max Mean Max
+313 updates, 5% source quota 0.824 0.816 0.020 0.063 0.983 / 0.967 30.7 31.6 10.2 31.7 0.11 0.37
+626 updates, 5% source quota 0.875 0.888 0.017 0.061 0.983 / 1.000 38.5 40.6 5.2 17.6 0.18 0.49
+1,252 updates, 5% source quota 0.899 0.903 0.010 0.059 1.000 / 1.000 36.4 44.9 9.8 38.2 0.50 1.15
+1,252 updates, 30% source quota 0.965 0.965 0.001 0.005 1.000 / 1.000 79.9 82.6 2.9 26.1 0.43 1.06
+1,252 updates, 50% source quota 0.952 0.952 0.002 0.016 1.000 / 1.000 76.8 78.5 2.1 19.8 0.41 0.94
+on both seeds of the 313-update Pythia-1.4B Wikipedia SAGE-R model, which verbatim original
+queries miss (p = 0.063 and 0.076). For single-document Reference AUROC, the effect of averaging
+depends on the corpus and the reference. With θ−
+, it raises AUROC on all twelve arXiv rewrite
+checkpoints and lowers it on eleven of twelve Wikipedia lexical and SAGE checkpoints and on
+all four Pythia-2.8B rewrite runs, while with θ0 it raises AUROC on all six Wikipedia SAGE-R
+checkpoints (Table 21). Without a reference model, however, single-document detection remains
+weak even with paraphrase averaging: target-only Min-K++ 20% reaches at most 0.653 AUROC
+across all tested runs and remains near chance (0.526 to 0.547) on SAGE-R.
+Averaging versus single-style selection. We also compare four-paraphrase averaging against select-
+ing the single paraphrase style that minimizes target-model loss on a calibration split. Across five
+pooled detectors (Loss, Min-K 20%, Min-K++ 20%, Reference with θ0, and cross-seed Reference
+with θ−
+) evaluated at the zero-false-positive threshold on the filtered held-out sets (54 on Wikipedia
+and 39 on arXiv), single-style selection yields lower AUROC in nearly every setting and inflates false
+alarms on unexposed θ−
+models to 2.69% of source documents on average (up to 14.62% on arXiv),
+compared with 1.56% under four-paraphrase averaging and 1.82% under verbatim original queries.
+E.6 AGREEMENT BETWEEN THE TWO TRAINING SEEDS
+Cross-seed evaluation protocol. Training seeds 42 and 137 branch from the shared pretrained
+initialization θ0 and differ in data-order shuffling. Each corpus, condition, and seed is evaluated
+independently on its own ROC curve and perplexity reduction before averaging per-run metrics in
+summary tables. Table 22 compares the two seeds across the 36 corpus–rewrite combinations per
+setting.
+Stability of global rankings versus strict-threshold variance. Threshold-free Reference AUROC
+and source modeling gains exhibit tight agreement across seeds: the mean absolute difference between
+seeds is at most 0.020 in AUROC and 0.50 percentage points in source utility across all five training
+40
+2160
+2161
+2162
+2163
+2164
+2165
+2166
+2167
+2168
+2169
+2170
+2171
+2172
+2173
+2174
+2175
+2176
+2177
+2178
+2179
+2180
+2181
+2182
+2183
+2184
+2185
+2186
+2187
+2188
+2189
+2190
+2191
+2192
+2193
+2194
+2195
+2196
+2197
+2198
+2199
+2200
+2201
+2202
+2203
+2204
+2205
+2206
+2207
+2208
+2209
+2210
+2211
+2212
+2213
+Under review as a conference paper at ICLR 2027
+regimes, with Spearman rank correlations across the nine rewriting procedures of ρ ≥ 0.983 for
+AUROC and ρ ≥ 0.967 for utility. By contrast, strict zero-false-positive recall (TPR0/60) varies
+by an average of 5.2 to 10.2 percentage points per run at the 5% quota because the threshold is
+determined by the single highest-scoring held-out document in each run.
+F SUPPLEMENTARY SCALE AND ARCHITECTURE STUDIES
+The budget sweep in §F.1 trains arXiv lexical paraphrases by Qwen3-32B into Pythia-1.4B, 2.8B, and
+6.9B, and the GPT-Neo-2.7B learning-rate comparison in §F.2 trains four rewriting procedures on two
+corpora; both are supplementary sweeps that measure detection against the pretrained checkpoint as a
+reference. The Pythia-1.4B runs in §F.1 are not part of the primary Pythia-1.4B suite, which trains
+nine rewriting conditions on four corpora. Section F.3 adds a full three-model check on Pythia-2.8B.
+The design of the F.1 and F.2 sweeps differs from the primary study in two measurements. Reference
+uses the pretrained checkpoint of the same architecture as its reference model instead of an equal-
+update filler-only model, and the modeling measurement is derivative uptake, the relative perplexity
+reduction on the rewritten training texts against that pretrained checkpoint, instead of the source gain
+on the originals against filler-only training. Neither study trains unlaundered or filler-only models.
+They therefore show how detection on the original queries and uptake of the training text respond to
+model scale, update budget, and learning rate, but they do not give remaining or lost gainsand do not
+test the three main findings. Both evaluate 500 source originals and 60 held-out originals per corpus
+and seed, and both use seeds 42 and 137, 32 sequences per update, and a nominal 5% source-token
+share. Figure 11 collects both studies; Tables 23 and 24 give the values.
+F.1 PYTHIA SCALE AND UPDATE BUDGET
+The budget study trains Lexical Qwen derivatives of arXiv into Pythia-1.4B, Pythia-2.8B, and Pythia-
+6.9B for 313, 626, and 1,252 updates with learning rate 10−5
+. Detection and uptake rise together
+with the budget at the two larger scales: Reference AUROC increases from 0.747 to 0.863 and 0.905
+for Pythia-2.8B and from 0.768 to 0.889 and 0.919 for Pythia-6.9B, while uptake rises from 18.3%
+to 29.8% and from 21.2% to 36.4%. At 626 and 1,252 updates the ordering follows scale for both
+quantities, with Pythia-1.4B at 0.762 and 0.841 and uptake of 21.8% and 25.4%. Target-only detection
+stays much weaker. Selecting the variant with the largest AUROC within each seed yields two-seed
+means no higher than 0.745 in the later sweep. These means do not follow scale, Pythia-2.8B being
+the lowest at every budget. Because this series takes a maximum over variants before averaging the
+seeds, it is an upper envelope of fixed target-only detectors rather than the result of any one of them;
+the selected variant is Min-K++ 30% everywhere except Pythia-1.4B at 626 updates, where both
+seeds select Min-K++ 20%.
+The Pythia-1.4B point at 313 updates comes from an earlier execution whose detector scores and
+checkpoint diagnostics could not be fully matched to the later sweep. Its uptake (37.4%), Reference
+AUROC (0.917), and best target-only AUROC (0.776) exceed those of the later 626- and 1,252-update
+runs, so we show it as a separate point and do not read the 1.4B series as one trajectory. The Reference
+AUROCs of this study are not comparable with those of the primary study, whose reference model is
+continued-trained on filler for the same number of updates as the target.
+F.2 GPT-NEO-2.7B LEARNING RATES
+The architecture study trains GPT-Neo-2.7B for 313 updates on four Qwen procedures, Lexical,
+Selected lexical, Discourse restructuring, and Cross-lingual round trip (Appendix A.1), on arXiv
+and Wikipedia, at learning rates 10−5
+and 3 × 10−5
+. The two rates come from separate executions
+with different training-code commits; the runs share their recipe settings, but identical data ordering
+between the two rates was not established.
+Higher-rate runs show greater uptake and detection. Uptake increases in all 16 seed-matched
+pairs, from 2.7%–10.4% (mean 6.0%) to 10.9%–19.4% (mean 15.5%), and the two-seed Reference
+AUROC increases for all eight procedure–corpus pairs, from 0.503–0.578 to 0.664–0.852. At the
+lower rate every run stays close to chance. The runs also differ beyond the injected texts: perplexity
+on held-out Pile text falls by 0.9% to 1.1% relative to the pretrained model at the lower rate but rises
+by 1.2% to 2.0% at the higher rate.
+41
+2214
+2215
+2216
+2217
+2218
+2219
+2220
+2221
+2222
+2223
+2224
+2225
+2226
+2227
+2228
+2229
+2230
+2231
+2232
+2233
+2234
+2235
+2236
+2237
+2238
+2239
+2240
+2241
+2242
+2243
+2244
+2245
+2246
+2247
+2248
+2249
+2250
+2251
+2252
+2253
+2254
+2255
+2256
+2257
+2258
+2259
+2260
+2261
+2262
+2263
+2264
+2265
+2266
+2267
+Under review as a conference paper at ICLR 2027
+313 626 1,252
+Optimizer updates
+0.5
+0.6
+0.7
+0.8
+0.9
+1.0
+AUROC (a) Reference AUROC
+313 626 1,252
+Optimizer updates
+0.5
+0.6
+0.7
+0.8
+0.9
+1.0
+(b) Best reference-free AUROC
+313 626 1,252
+Optimizer updates
+0
+10
+20
+30
+40
+PPL
+reduction
+on
+training
+texts
+(%)
+(c) Derivative uptake
+0 5 10 15 20
+Derivative uptake (%)
+0.5
+0.6
+0.7
+0.8
+0.9
+Reference
+AUROC
+(d) GPT-Neo-2.7B: two learning rates
+Lexical
+Selected lexical
+Discourse restructuring
+Cross-lingual round trip
+LR 10−5
+LR 3 × 10−5
+0.5 0.6 0.7 0.8 0.9
+Target-only AUROC (same run)
+0.5
+0.6
+0.7
+0.8
+0.9
+Reference
+AUROC
+(e) GPT-Neo-2.7B, LR 3 × 10−5
+Loss
+Min-K 20%
+Min-K++ 20%
+arXiv
+Wikipedia
+Pythia-1.4B Pythia-2.8B Pythia-6.9B Pythia-1.4B, 313 updates (earlier run)
+Figure 11: Supplementary scale and architecture studies, both with a pretrained reference model
+and without Original or filler-only training. (a–c) Lexical Qwen on arXiv at three Pythia scales
+after 313, 626, and 1,252 updates: Reference AUROC, the best target-only AUROC selected within
+each seed, and uptake of the training texts. Points are two-seed means; vertical lines are pointwise
+95% document-bootstrap intervals. The open diamond is the earlier Pythia-1.4B run at 313 updates,
+which is not joined to the later sweep. (d) GPT-Neo-2.7B after 313 updates: each line joins the same
+procedure, corpus, and seed at learning rates 10−5
+(open) and 3 × 10−5
+(filled); colour gives the
+corpus. (e) The 16 higher-rate GPT-Neo runs: Reference AUROC against the AUROC of three fixed
+target-only variants of the same run; the dashed line marks equality.
+Uptake and detection diverge across corpora. Under the higher rate, the lexical and selected-lexical
+procedures reach about 19% uptake on arXiv but only 11% on Wikipedia, yet their Reference AUROC
+is 0.66–0.68 on arXiv and 0.84–0.85 on Wikipedia (Figure 11d). For these two procedures, the corpus
+with larger uptake (arXiv) has lower Reference AUROC than Wikipedia.
+Target-only audits remain near chance. In the 16 higher-rate runs every saved target-only variant,
+and ReCaLL, stays at or below an AUROC of 0.603: Loss ranges from 0.502 to 0.532, Min-K 20%
+from 0.510 to 0.568, and Min-K++ 20% from 0.481 to 0.603. Reference, at 0.658 to 0.865, exceeds
+all nine of these variants in every run while using the additional pretrained model. Target-only scores
+were not saved for the lower-rate runs.
+F.3 THREE-MODEL CHECK ON PYTHIA-2.8B
+42
+2268
+2269
+2270
+2271
+2272
+2273
+2274
+2275
+2276
+2277
+2278
+2279
+2280
+2281
+2282
+2283
+2284
+2285
+2286
+2287
+2288
+2289
+2290
+2291
+2292
+2293
+2294
+2295
+2296
+2297
+2298
+2299
+2300
+2301
+2302
+2303
+2304
+2305
+2306
+2307
+2308
+2309
+2310
+2311
+2312
+2313
+2314
+2315
+2316
+2317
+2318
+2319
+2320
+2321
+Under review as a conference paper at ICLR 2027
+Table 23: Lexical Qwen on arXiv at three Pythia scales and three update budgets (learning rate 10−5
+,
+32 sequences per update, nominal 5% source exposure). Uptake is the perplexity reduction on the
+rewritten training texts relative to the pretrained model, averaged over seeds 42 and 137. AUROCs
+are two-seed means with pointwise 95% intervals from 1,000 class-stratified document-bootstrap
+replicates that apply the same resampled documents to both seeds. Reference uses the pretrained
+model of the same architecture; the reference-free column takes, within each seed, the variant with
+the largest AUROC. †
+Earlier execution, not joined to the later budget sweep.
+Model Updates Uptake (%) Reference AUROC Best reference-free AUROC Selected variant
+Pythia-1.4B†
+313 37.4 0.917 [0.889, 0.940] 0.776 [0.719, 0.832] Min-K++ 30%
+Pythia-1.4B 626 21.8 0.762 [0.700, 0.815] 0.652 [0.584, 0.729] Min-K++ 20%
+Pythia-1.4B 1,252 25.4 0.841 [0.795, 0.888] 0.696 [0.630, 0.758] Min-K++ 30%
+Pythia-2.8B 313 18.3 0.747 [0.688, 0.802] 0.558 [0.497, 0.640] Min-K++ 30%
+Pythia-2.8B 626 23.8 0.863 [0.825, 0.900] 0.596 [0.537, 0.671] Min-K++ 30%
+Pythia-2.8B 1,252 29.8 0.905 [0.874, 0.933] 0.652 [0.592, 0.713] Min-K++ 30%
+Pythia-6.9B 313 21.2 0.768 [0.716, 0.819] 0.655 [0.584, 0.727] Min-K++ 30%
+Pythia-6.9B 626 28.4 0.889 [0.856, 0.920] 0.721 [0.656, 0.788] Min-K++ 30%
+Pythia-6.9B 1,252 36.4 0.919 [0.892, 0.943] 0.745 [0.691, 0.801] Min-K++ 30%
+Table 24: GPT-Neo-2.7B runs at learning rates 10−5
+(L) and 3×10−5
+(H), 313 updates, 32 sequences
+per update and nominal 5% source exposure; all four procedures use Qwen3-32B. Uptake is the
+perplexity reduction on the rewritten training texts relative to the pretrained model. Reference
+subtracts the target loss from the pretrained model’s loss. Held-out change is the relative change in
+perplexity on held-out Pile text against the pretrained model, so negative values mean improvement.
+Uptake Reference Held-out
+(%) AUROC change (%)
+Procedure Corpus Seed L H L H L H
+Lexical arXiv 42 10.3 18.9 0.512 0.670 −0.97 +1.83
+137 10.4 19.2 0.510 0.658 −0.96 +1.75
+Wikipedia 42 2.9 11.1 0.576 0.838 −0.97 +1.30
+137 2.8 11.2 0.580 0.865 −1.10 +1.35
+Selected lexical arXiv 42 10.0 19.0 0.493 0.667 −0.99 +1.63
+137 10.2 19.4 0.512 0.684 −0.96 +1.69
+Wikipedia 42 2.7 10.9 0.590 0.835 −1.04 +1.22
+137 2.7 11.3 0.565 0.849 −1.08 +1.38
+Discourse restructuring arXiv 42 6.6 17.1 0.552 0.778 −1.01 +1.93
+137 6.6 17.5 0.548 0.807 −0.97 +1.69
+Wikipedia 42 6.6 18.8 0.561 0.797 −0.92 +1.96
+137 6.8 19.4 0.590 0.816 −0.89 +1.71
+Cross-lingual round trip arXiv 42 4.7 13.3 0.544 0.770 −1.01 +1.66
+137 4.8 13.7 0.528 0.755 −1.01 +1.65
+Wikipedia 42 3.9 13.5 0.528 0.759 −1.07 +1.35
+137 4.1 13.9 0.547 0.787 −0.97 +1.30
+Full three-model protocol at a larger scale. To verify that our primary three-model findings hold
+beyond Pythia-1.4B, we train Pythia-2.8B on Wikipedia at the 5% source quota for 313 updates
+across both seeds under the identical paired protocol: unlaundered originals, fixed-prompt lexical
+paraphrasing and SAGE (both generated by Qwen3-32B), and the matched filler-only baseline θ−
+.
+Relative to the pretrained checkpoint θ0, general Pile validation perplexity changes by less than 0.6%
+for every model (including slight rises of 0.53% and 0.56% for θ−
+in the two seeds). As Table 25
+shows, Pythia-2.8B reproduces the primary study’s ordering in both seeds: both source perplexity
+reduction over θ−
+and Reference AUROC place unlaundered training above lexical paraphrasing
+above SAGE (whereas strict TPR0/60 flips lexical paraphrasing and SAGE in seed 42 at 58.9%
+vs. 59.8%, consistent with the single-negative threshold sensitivity analyzed in Appendix E.2). On
+the paraphrase-filtered subset of 419 sources and 54 held-out originals (Appendix E.5), target-only
+Min-K++ 20% remains near chance on the lexical and SAGE models (AUROC 0.579 to 0.599 under
+43
+2322
+2323
+2324
+2325
+2326
+2327
+2328
+2329
+2330
+2331
+2332
+2333
+2334
+2335
+2336
+2337
+2338
+2339
+2340
+2341
+2342
+2343
+2344
+2345
+2346
+2347
+2348
+2349
+2350
+2351
+2352
+2353
+2354
+2355
+2356
+2357
+2358
+2359
+2360
+2361
+2362
+2363
+2364
+2365
+2366
+2367
+2368
+2369
+2370
+2371
+2372
+2373
+2374
+2375
+Under review as a conference paper at ICLR 2027
+Table 25: Three-model check on Pythia-2.8B (Wikipedia, 5% quota, 313 updates; Lexical and
+SAGE rewrites by Qwen3-32B). Source gain is the relative perplexity reduction on the source
+originals against the seed-matched filler-only model. Reference AUROC and TPR0/60 use the
+filler-only reference. Each entry shows seed 42, seed 137, and the two-seed mean.
+Source gain vs. θ−
+(%) Reference AUROC TPR0/60 (%)
+Condition s42 s137 Mean s42 s137 Mean s42 s137 Mean
+Original 10.68 10.77 10.72 0.984 0.994 0.989 92.4 96.7 94.6
+Lexical 6.95 6.97 6.96 0.945 0.962 0.954 58.9 67.8 63.4
+SAGE 5.31 5.03 5.17 0.887 0.913 0.900 59.8 57.6 58.7
+both verbatim and four-paraphrase queries), while the θ−
+-calibrated Reference detector remains
+strong (0.840 to 0.961).
+G SCOPE, LIMITATIONS, AND FUTURE DIRECTIONS
+We outline four boundaries of the current benchmark that define its interpretive scope and motivate
+future extensions:
+① Query modality: Audits in LaunderBench evaluate fixed verbatim original sequences and
+passive multi-paraphrase queries generated without target-model feedback (§4.2; Appendix E.5).
+They do not encompass active query-reconstruction algorithms that iteratively adapt queries using
+target-model scores (Li et al., 2026) or proactive pre-training modifications such as copyright
+traps (Meeus et al., 2024) and watermarks.
+② Utility characterization: Currently, source utility is quantified via sequence-modeling perplexity on
+original texts and per-token log-loss reductions on unseen paraphrases (M). While this isolates
+distributional sequence acquisition without task-construction confounds, it does not directly mea-
+sure downstream factual question answering or conceptual reasoning retention; on our four-choice
+factual cloze probe (Appendix D.6), even unlaundered continued training did not improve over the
+unexposed baseline (Allen-Zhu & Li, 2024).
+③ Adversary strength and model scale: In our surrogate-selected procedures, prompt selection is
+performed once per corpus on a 20-document calibration split rather than filtering candidate rewrites
+per document (in the primary suite, only SAGE scores candidates per document; Appendix A.1),
+which models a low-cost batch adversary rather than a stronger per-document adaptive adversary
+against the audited target. In addition, our full multi-step trajectories and quota sweeps are grounded
+in Pythia-1.4B, complemented by a single-budget three-model check on Pythia-2.8B (Appendix F.3)
+and θ0-referenced supplementary sweeps up to Pythia-6.9B and GPT-Neo-2.7B.
+④ Empirical operating resolution: Strict false-positive operating points are evaluated on |H| = 60
+held-out originals per corpus. Consequently, TPR0/60 represents an in-sample zero-false-positive
+threshold (bounding the population false-positive rate at 4.9% at the one-sided 95% confidence
+level under independent negatives, 1 − 0.051/60
+; Appendix C.2) rather than a population-calibrated
+error guarantee.
+These boundaries outline natural next steps for the community: scaling controlled three-model
+laundering evaluations to larger (> 7B) and instruction-tuned models, testing per-document adaptive
+rewriting against active query-recovery audits (Li et al., 2026) under larger negative cohorts, and
+developing validated downstream utility evaluations such as factual question answering or LLM-as-a-
+judge.
+44
+

@@ -1,0 +1,90 @@
+\section{Additional Experimental Protocol}
+\label{app:experiments}
+\input{figures/fig_experimental_setup}
+\input{figures/pgfplots_results}
+
+\paragraph{Condition matrix.}
+Figure~\ref{fig:experiment} gives the flow shared across experiments.
+Table~\ref{tab:arms} fixes the comparison points. The 1.5B identity and
+filler arms are specific to that size. The same filler seed and tokenizer
+revision apply within each matched contrast. Across doses, changed source
+tokens replace filler. We report the realized source token count,
+replication per canary, and retention in each independently rewritten
+document. The four family cohorts can share one checkpoint per operator
+when their documents and candidate facts are independent at release.
+Panel-level precision is still conditional on that checkpoint.
+
+\begin{table*}[t]
+\centering\small
+\begin{tabular}{@{}p{.20\textwidth}p{.30\textwidth}p{.19\textwidth}p{.225\textwidth}@{}}
+\toprule
+Contrast & Treatment & Dose and model & Matched comparison \\
+\midrule
+Main & Lexical, syntactic, discourse, summary, round trip & 0.5\%, 0.5B & Identity and filler only \\
+Dose & Summary & 0.1\%, 0.5\%, 1\%; 0.5B & Same model and seed at reference dose \\
+Size & Summary & 0.5\%; 0.5B, 1.5B & Same dose and each size's identity/filler \\
+Count & Nested query panels; separate fixed-volume sensitivity & Same dose per contrast & Common seed and frozen scoring \\
+Adaptive & Summary plus deduplication, strict or selective fact check & 0.5\%, 0.5B & Summary without adaptive step \\
+Proactive baselines & Random sequence, keyed rephrases, and Cui-style facts & 0.5\%, 0.5B & Matched summary exposure per baseline \\
+\bottomrule
+\end{tabular}
+\caption{\textbf{Each planned contrast fixes all factors outside its intervention.}
+The main matrix shares training across disjoint family cohorts.
+All listed training conditions have three independent seeds.}
+\label{tab:arms}
+\end{table*}
+
+\paragraph{Negative panels.}
+Measure the paired-test false-positive rate by evaluating precommitted
+panels under filler-only models, with the same query budget and scoring
+as in the exposed models. Verify that no released or unreleased document
+IDs or derivatives enter the filler arm. Nested draws reuse facts and give
+conditional rates. We report the number of independently randomized panels
+and do not attach independent-trial intervals to overlapping panels.
+For the scalar passive scores, choose thresholds on a disjoint calibration
+split with the correct access tier. Thresholds are applied verbatim to the
+held-out negative set and both exposed arms.
+
+\paragraph{Error taxonomy and annotation.}
+For text-stage annotation, each marked document gets a stage label:
+preserved, altered to the other candidate, lost, or ambiguous. The last
+three count as nonretention in the primary aggregate. Annotators record
+evidence spans without release labels or model outputs. A separate neutral
+fact is judged with the same rubric. For model-stage annotation, distinguish
+correct answer, alias miss, other answer, mixed response, unsupported claim,
+and refusal. Two bilingual annotators adjudicate ambiguous aliases before
+the comparison files are unblinded. Keep primary aliases frozen, and report
+adjudicated results as a sensitivity. Record each rewrite's input language,
+output language, length, reviewer and source ID. The conditional recall plot
+uses only within-condition comparisons.
+
+\paragraph{Readability rubric.}
+Each document receives an ordinal ease-of-reading score from 1
+(very difficult) to 5 (very easy), with a separate coherence check
+and binary conspicuity flag. Instructions describe a reading task
+without mentioning the assigned marker or test hypothesis. Pair the
+document means across the two arms. Report each stratum's document
+count, rating count, pairwise mean difference, median, and spread.
+Use a fixed seed for the document-clustered bootstrap and inspect
+rater effects by clustering on both document and reader in a sensitivity
+analysis. Document identities and ratings are unlinkable to public
+participant identifiers.
+
+\paragraph{Figures and release.}
+Figures~\ref{fig:rqone}, \ref{fig:rqtwo}, and \ref{fig:rqthree} are
+the RQ1--RQ3 figures. Their axes and target annotation are specified before
+data collection. The appendix charts consume results by operation, panel size,
+or family. Export per-seed and aggregate measures, include exact numerators and
+denominators, and document the version and access tier of every baseline.
+Archive the source manifest and preregistration hash separately from results.
+The public package should include the scripts, prompt templates, codebook,
+example fictitious documents and aggregate results approved for release.
+
+\paragraph{Repeat exposure and scale.}
+Verbatim memorization varies with repetition, model scale, and prompt
+context in the settings studied by \citet{carlini2023quantifying}. Those
+trends motivate recording effective repetition and fixing context across
+our main runs. Pythia demonstrates how comparisons across scales can
+share a fixed data order \citep{biderman2023pythia}. In our Qwen2.5 runs
+we audit realized input tokens and the order of source blocks within size.
+We estimate recall separately because the signals can be nonverbatim.

@@ -1,0 +1,38 @@
+ACL 2027 | A4 reference papers                                                                                                     Reading guide
+
+
+
+
+Reference papers for A4
+Active Laundering Audits: Canaries That Survive Data Laundering
+
+     How to use this folder
+     •   Read the main anchors first: they define the gap your paper fixes, so your related-work and threat-model sections must
+         answer them directly.
+     •   Study how each paper places its Figure 1, words its threat model and research questions, and lays out its main results
+         table. Copy the structure, never the text.
+     •   Your own plan, with the section budget for ACL 2027, is in the plan PDF one folder up.
+
+
+ #           Paper and file                                     Role             What to study
+
+ 11952       LaunderBench: Is Your Data Laundered               Main             Title style: NAME: subtitle; abstract 276 words; body
+             and then Used in LLM Training?                     anchor           about 10 pages; Figure 1 on page 2; limitations section.
+             11952_LaunderBench_Is_Your_Data_Laundered_                          Figure 1 caption opens: We post-train a shared Pythia-1.4B
+             and_then_Used_in_LLM_Training.pdf                                   checkpoint on Wikipedia data, with source documents supplied
+                                                                                 either as originals or as ...
+
+ 30534       Uncovering the Tells: Efficient Black-Box          Main             Title style: phrase with subtitle; abstract 159 words;
+             Audits for LLM Data Contamination                  anchor           body about 10 pages; Figure 1 on page 2; code
+             30534_Uncovering_the_Tells_Efficient_Black-Box                      released.
+             _Audits_for_LLM_Data_Contamination.pdf                              Figure 1 caption opens: (a) With the same query budget, naive
+                                                                                 sampling mostly hits uninformative tokens, while LCS targets
+                                                                                 the informative ones. ...
+
+Facts in the last column come from parsing each PDF (heading and figure detection) and can miss details; check the paper itself.
+
+
+
+
+Reference papers copied from ICLR2027_Security_Privacy_GE3 for study of writing and presentation                                           Page 1
+

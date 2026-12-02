@@ -1,0 +1,8 @@
+# Readout sensitivity: one prompt per candidate vs the three-prompt majority rule (Sec. 8.2).
+base: ../default.yaml
+experiment: sensitivity_one_prompt
+runner: ablation
+ablation: {factor: prompts, levels: [1, 3], condition: summary}
+arms:
+  - {name: filler, dose: "0"}
+  - {name: summary}

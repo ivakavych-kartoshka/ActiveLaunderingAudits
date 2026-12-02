@@ -1,0 +1,30 @@
+2026-11-24 10:55:03,298+0700 INFO  pdflatex - this process (49024) started by pwsh in directory C:\Users\v120674\Downloads\ICLR2027_Security_Privacy_GE3\Topic_Plans_by_Venue\1_ACL_2027\A04_Active_Laundering_Audits\paper with command line: C:\Users\v120674\AppData\Local\Programs\MiKTeX\miktex\bin\x64\pdflatex.exe --disable-installer -interaction=nonstopmode -halt-on-error -output-directory=build build/empty-review.tex
+2026-11-24 10:55:03,299+0700 INFO  pdflatex - running on Windows 10.0.26200
+2026-11-24 10:55:03,348+0700 INFO  pdflatex - running One MiKTeX Utility to refresh the file name database
+2026-11-24 10:55:03,348+0700 INFO  pdflatex.core - start process: miktex --enable-installer --quiet fndb refresh
+2026-11-24 10:55:03,603+0700 INFO  pdflatex - running One MiKTeX Utility to create font map files
+2026-11-24 10:55:03,604+0700 INFO  pdflatex.core - start process: miktex --enable-installer --quiet fontmaps configure
+2026-11-24 10:55:26,319+0700 INFO  pdflatex - this is MiKTeX-PDFTEX 4.23.0 (1.40.28) (MiKTeX 25.12)
+2026-11-24 10:55:26,545+0700 INFO  pdflatex - allowing known shell commands
+2026-11-24 10:55:26,583+0700 INFO  pdflatex - setting output directory: C:\Users\v120674\Downloads\ICLR2027_Security_Privacy_GE3\Topic_Plans_by_Venue\1_ACL_2027\A04_Active_Laundering_Audits\paper\build
+2026-11-24 10:55:26,584+0700 INFO  pdflatex - setting aux directory: C:\Users\v120674\Downloads\ICLR2027_Security_Privacy_GE3\Topic_Plans_by_Venue\1_ACL_2027\A04_Active_Laundering_Audits\paper\build
+2026-11-24 10:55:26,863+0700 INFO  pdflatex - going to create file: pdflatex.fmt
+2026-11-24 10:55:26,864+0700 INFO  pdflatex.core - start process: miktex --disable-installer formats build pdflatex --engine pdftex
+2026-11-24 10:55:34,883+0700 ERROR pdflatex - C:\Users\v120674\AppData\Local\Programs\MiKTeX\miktex\bin\x64\miktex.exe did not succeed; exitCode: 1
+2026-11-24 10:55:34,884+0700 ERROR pdflatex - output:
+2026-11-24 10:55:34,884+0700 ERROR pdflatex - Building format 'pdflatex' with engine 'pdftex'...
+
+Sorry, but: Windows API error 5: Access is denied.
+
+MiKTeX cannot set attributes for file or directory 'C:\Users\v120674\AppData\Roaming\MiKTeX\tex\generic\config\pdftexconfig.tex'.
+
+
+2026-11-24 10:55:34,884+0700 FATAL pdflatex.core - The memory dump file could not be found.
+2026-11-24 10:55:34,884+0700 FATAL pdflatex.core - Data: fileName="pdflatex.fmt"
+2026-11-24 10:55:34,885+0700 FATAL pdflatex.core - Source: Libraries\MiKTeX\TeXAndFriends\texmfapp.cpp:697
+2026-11-24 10:55:34,886+0700 FATAL pdflatex - The memory dump file could not be found.
+2026-11-24 10:55:34,886+0700 FATAL pdflatex - Info: fileName="pdflatex.fmt"
+2026-11-24 10:55:34,886+0700 FATAL pdflatex - Source: Libraries\MiKTeX\TeXAndFriends\texmfapp.cpp
+2026-11-24 10:55:34,886+0700 FATAL pdflatex - Line: 697
+2026-11-24 10:55:34,891+0700 INFO  pdflatex - this process (49024) finishes with exit code 1
+2026-11-24 10:55:34,894+0700 ERROR pdflatex - major issue: So far, you have not checked for MiKTeX updates.

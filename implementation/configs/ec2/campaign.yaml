@@ -1,0 +1,14 @@
+# Full EC2 campaign, in order. scripts/run_all_ec2.sh reads this list.
+# Each entry: config, stages. Rewrites (prepare -> provider -> run) and RQ3 ratings need manual steps.
+campaign:
+  - {config: configs/rq1.yaml, stages: [prepare, run, evaluate]}
+  - {config: configs/rq2.yaml, stages: [prepare, run, evaluate]}
+  - {config: configs/ablations/dose.yaml, stages: [prepare, run, evaluate]}
+  - {config: configs/ablations/model_size.yaml, stages: [prepare, run, evaluate]}
+  - {config: configs/ablations/count.yaml, stages: [evaluate]}
+  - {config: configs/adaptive.yaml, stages: [prepare, run, evaluate]}
+  - {config: configs/sensitivity/one_prompt.yaml, stages: [evaluate]}
+  - {config: configs/sensitivity/fixed_volume.yaml, stages: [prepare, run, evaluate]}
+  - {config: configs/baselines.yaml, stages: [prepare, run, evaluate]}
+  - {config: configs/gap.yaml, stages: [evaluate]}
+  - {config: configs/rq3.yaml, stages: [evaluate]}

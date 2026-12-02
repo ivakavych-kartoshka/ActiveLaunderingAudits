@@ -1,0 +1,7 @@
+# EC2 GPU environment. Install the CUDA build of PyTorch for the host first.
+# Ranges from the drafting scaffold (paper/code/requirements.txt); pin exact versions after the pilot.
+-r requirements.txt
+torch>=2.5,<3
+transformers>=4.51,<5
+accelerate>=1.0,<2
+safetensors>=0.5,<1

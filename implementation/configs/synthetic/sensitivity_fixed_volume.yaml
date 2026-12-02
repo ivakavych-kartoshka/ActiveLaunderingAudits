@@ -1,0 +1,4 @@
+# Synthetic smoke-test config for sensitivity/fixed_volume.yaml. Output: synthetic smoke-test output, not a paper result.
+base: ../sensitivity/fixed_volume.yaml
+mode: synthetic
+

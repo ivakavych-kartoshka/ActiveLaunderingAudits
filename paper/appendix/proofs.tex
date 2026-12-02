@@ -1,0 +1,93 @@
+\section{Proofs and Test Implementation}
+\label{app:proofs}
+
+\input{figures/fig_theory_dependencies}
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{@{}lp{.68\columnwidth}@{}}
+\toprule
+Symbol & Domain and interpretation \\
+\midrule
+$n$ & Positive integer, number of prespecified pairs \\
+$i,j$ & Pair index and candidate index, $j\in\{0,1\}$ \\
+$A_i$ & Released candidate index, fair under randomization \\
+$Y_{ij}$ & Binary recall for candidate $j$ in pair $i$ \\
+$D_i$ & Released minus held-out recall in $\{-1,0,1\}$ \\
+$m,w$ & Number of nonzero and positive $D_i$, respectively \\
+$\alpha$ & Prespecified nominal level in $[0,1]$ \\
+$L$ & Document transformation, possibly a deletion \\
+$q$ & Owner-token fraction in the continued-pretraining stream \\
+\bottomrule
+\end{tabular}
+\caption{\textbf{The audit uses one assignment and two recall scores per pair.}
+Training dose and the transformation index are fixed features of an audit condition.}
+\label{tab:notation}
+\end{table}
+
+\paragraph{Conditioning.}
+Let $y=(y_{ij})$ range over $\{0,1\}^{n\times2}$. Under a sharp release null the observed score vector is fixed when we vary the joint assignment and hold the independent ancillary randomness fixed. Conditional on such a vector and the registered panel, the $n$ assignment bits are independent and fair. This is a design-based argument. Families, query order, document topics, and model outputs can otherwise be dependent. The argument does not apply if the panel is restricted to release-favored or surviving pairs selected using the audit outputs.
+
+\begin{proof}[Proof of Lemma~\ref{lem:sign}]
+For each pair with $y_{i0}=y_{i1}$, either assignment yields $D_i=0$. Otherwise exactly one of the two assignments gives $D_i=1$, while the other gives $D_i=-1$. Conditional on $y$, the index set of discordant pairs is fixed. Independently flipping the $m$ release bits for that set yields $2^m$ equiprobable orientations. Exactly $\binom{m}{k}$ of them give $k$ released wins. This gives the claimed distribution, including the degenerate case $m=0$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:level}]
+Fix $y$ and $m$. For
+$W'\sim\mathrm{Binomial}(m,1/2)$, set $G_m(w)=\Pr(W'\ge w)$. The tail in Equation~\eqref{eq:exact}
+equals $G_m(w)$, since the $n-m$ tie assignments multiply the numerator
+and denominator of the exhaustive tail by the same factor. For any
+$\alpha\in[0,1]$, if no $w$ in the support satisfies $G_m(w)\le\alpha$,
+rejection probability is zero. Otherwise let $w_\alpha$ be the smallest
+such $w$. The tail is monotone in $w$, so
+\[
+\begin{aligned}\Pr(G_m(W)\le\alpha\mid y)
+&=\Pr(W\ge w_\alpha\mid y)\\
+&=G_m(w_\alpha)\le\alpha.\end{aligned}
+\]
+Averaging the conditional inequality over $y$ yields the result. Equality
+can occur at attainable tails with fixed $m$. If $m=0$, the output is
+$p=1$. The strict rejection event is contained in the inclusive event.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:resolution}]
+For fixed $m$ the tail is smallest at $w=m$, giving $2^{-m}$.
+Since $2^{-6}=1/64>0.01$ and $2^{-7}=1/128<0.01$, the minimum
+necessary discordance is seven. With $m=7$ and $w=6$, the tail is
+$(7+1)/128>0.01$, so all seven discordant pairs must be wins. Tied pairs
+do not change this threshold.
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{prop:multiple}]
+Let $I_0$ be the subset of true nulls among the $K$ tests. By the union
+bound, the probability of at least one true-null $p$-value at or below
+$\alpha/K$ is at most
+$\sum_{k\in I_0}\Pr(p_k\le\alpha/K)\le |I_0|\alpha/K\le\alpha$.
+\end{proof}
+
+\paragraph{Numerical computation.}
+Compute the numerator $\sum_{k=w}^{m}\binom{m}{k}$ and denominator $2^m$
+as integers. Compare $100$ times the numerator against the denominator
+for the one-sided 1\% rule. A floating-point display is allowed after
+the decision. This avoids p-value rounding and the exponential enumeration
+of label assignments. For additional levels written as rational numbers,
+use the corresponding integer cross-product.
+
+\paragraph{Design implications.}
+Table~\ref{tab:notation} defines symbols and Figure~\ref{fig:theory}
+shows the proof dependencies. Agreement between candidate scores may
+arise because neither candidate is recalled or because both are readily
+guessed. The two types of ties have different interpretations and should
+be tabulated. Choosing a promising checkpoint, template, or panel
+after observing scores changes the inference target. For a real audit,
+specify the endpoint and query ordering before release or use untouched
+confirmatory pairs under the selected protocol.
+
+\paragraph{Comparison with prior audit designs.}
+\citet{steinke2023privacy} randomize canary inclusion within a single
+training run to audit privacy. Our test randomizes which of two matched
+versions the owner releases and targets the response-channel sharp null.
+\citet{oren2024proving} compare the likelihood of canonical benchmark
+ordering with reordered examples. In our setting, the assignment is
+known by design and the model replies supply the statistic. This
+distinction matters when the API does not expose token probabilities.

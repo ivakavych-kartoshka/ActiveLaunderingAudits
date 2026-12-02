@@ -1,0 +1,38 @@
+\section{Release-Time Canary Audit}
+\label{sec:method}
+
+For each family we select a unit that can be tested both in the rewritten text and in a model response. All pairs use two plausible values, comparable answer length, the same language, and equivalent placement. Each candidate has its own question, acceptable answers, and explicit abstention rules. Templates and accepted answer aliases are frozen before release. Candidate surfaces are inspected for clues that predict the target answer from the question alone.
+
+\paragraph{Four signal families.}
+A \emph{lexical} canary is an invented label assigned to a fictional item. Its text check requires token identity under a fixed normalizer, and its query asks for the label without revealing it. A \emph{stylistic} canary links an entity to a recurring, predeclared formulation chosen from two equally natural alternatives. Its query elicits the formulation from a short cue, with a blinded scorer using fixed surface rules. A \emph{semantic} canary is a fact about a fictional entity, such as an arbitrary detail linking an invented archive to an object. The detector accepts meaning-preserving aliases and short translated equivalents. A \emph{structural} canary fixes a local ordering relation between document elements. Its query asks which element occupies the registered position. This tests recollection of document structure, which may be altered while the component facts remain intact. Appendix~\ref{app:implementation} specifies the matching and score contracts.
+
+\paragraph{1. Insert and randomize.}
+For each independent pair, an unbiased draw selects one of two candidate versions for the release. We commit to the fixed slots, protocol and code before observing any audit output. We keep the assignments and never-released versions in an access-restricted registry. The developer receives only the exposed document variant. Pilot material and matched controls are excluded from all target corpora, rewrite caches and prompt examples.
+
+\paragraph{2. Launder.}
+Apply the assigned rewrite to the marked release and keep a document-level provenance manifest in the experiment. The rewriter sees only the released variant. Separately score whether the target signal and a neutral source fact are still recoverable from the rewritten document. The primary test includes all eligible preregistered pairs, including those whose marker disappears. A survival-conditioned analysis is reported as diagnostic because survival is affected by the rewrite.
+
+\paragraph{3. Continue pretraining.}
+Mix the rewritten sources with disjoint filler and continue next-token training for 100M input tokens. The protocol uses Qwen2.5-0.5B and Qwen2.5-1.5B \citep{qwen2025}. Owner text represents 0.1\% to 1\% of the total input tokens. Match the learning schedule, initialization and filler stream between the relevant arms. Retain manifests for source repetitions, neutral owner text used for top-up, and the realized number of canary-containing tokens. This prevents token dilution from silently changing the marker's effective exposure.
+
+\paragraph{4. Query and test.}
+For each candidate, query the same frozen checkpoint with three fixed, independently worded prompt templates in randomized order and isolated sessions. The prompt never supplies the marked sentence or the answer. Each reply is scored 0 or 1 under a registered rubric. A candidate's score is one if at least two replies are correct. Both candidates receive the same query budget and prompt policy. Score failures and refusals symmetrically and retain annotations. Feed one candidate score per pair member into the one-sided exact permutation test in Section~\ref{sec:theory}. Repeated replies contribute to the candidate score only.
+
+\input{figures/fig_pipeline}
+
+\begin{algorithm}[t]
+\caption{Release-time canary audit}
+\label{alg:audit}
+\begin{algorithmic}[1]
+\Require Matched candidate pairs, operator $L$, dose $q$, level $\alpha$
+\State Randomize one marked variant per pair for release.
+\State Apply $L$ to released text only.
+\State Continue pretraining on rewrites and filler at dose $q$.
+\State Query both candidates under the frozen rubric.
+\State Count released wins $w$ and discordant pairs $m$.
+\State $p\gets 2^{-m}\sum_{k=w}^{m}\binom{m}{k}$
+\State \Return $p$ and the decision $p<\alpha$
+\end{algorithmic}
+\end{algorithm}
+
+Algorithm~\ref{alg:audit} summarizes the controlled pipeline. In a deployed audit, the two middle steps are modeled developer actions. The owner performs release and output-only evaluation (Figure~\ref{fig:pipeline}).

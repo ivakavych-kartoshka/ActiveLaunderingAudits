@@ -1,0 +1,32 @@
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[x=\AuditX,y=1cm,
+  stage/.style={text width=.18\textwidth,minimum height=10mm}]
+\path[use as bounding box] (0,0) rectangle (100,4.14);
+\node[audit/panel,text=RewriteRed] at (1,3.92) {(a) Passive audit on original text};
+\node[audit/owner,stage] (a1) at (11,3.17) {\textbf{Owner text}\\Original passage};
+\node[audit/rewrite,stage] (a2) at (37,3.17) {\textbf{Developer rewrite}\\Change the wording};
+\node[audit/infra,stage] (a3) at (63,3.17) {\textbf{Training}\\Learn from the rewrite};
+\node[audit/rewrite,stage] (a4) at (89,3.17) {\textbf{Probe verbatim text}\\Signal can weaken};
+\draw[audit/transform] (a1.east) -- (a2.west);
+\draw[audit/data] (a2.east) -- (a3.west);
+\draw[audit/check] (a3.east) -- (a4.west);
+
+\draw[NeutralInk!28,line width=.35pt] (1,2.32) -- (99,2.32);
+\node[audit/panel,text=CanaryGreen] at (1,1.99) {(b) Release-time semantic canary audit};
+\node[audit/canary,stage] (b1) at (11,1.24) {\textbf{Owner text}\\Plant a fictitious fact};
+\node[audit/rewrite,stage] (b2) at (37,1.24) {\textbf{Developer rewrite}\\Check fact retention};
+\node[audit/infra,stage] (b3) at (63,1.24) {\textbf{Training}\\Learn from the rewrite};
+\node[audit/theory,stage] (b4) at (89,1.24) {\textbf{Ask about the fact}\\Compare pairs for $p$};
+\draw[audit/transform] (b1.east) -- (b2.west);
+\draw[audit/keep] (b2.east) -- (b3.west);
+\draw[audit/check] (b3.east) -- (b4.west);
+\node[audit/note,anchor=west] at (1,.24)
+  {Dotted: developer rewrite \quad Solid: training data flow \quad Dashed: audit access};
+\end{tikzpicture}
+\caption{\textbf{Release-time canaries shift the audit from wording to a randomized fact.}
+The passive path queries the untouched original against a model trained on rewrites.
+The active path checks fact retention and compares output-only recall for released and
+never-released canaries. The green segment is conditional on retention.}
+\label{fig:overview}
+\end{figure*}

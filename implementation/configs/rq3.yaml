@@ -1,0 +1,9 @@
+# RQ3: do canaries harm human readability? 120 documents, 3 ratings per variant (Fig. rq3)
+# Requires a human-subjects determination and consent before collection (Sec. 10 Ethics).
+base: default.yaml
+experiment: rq3
+runner: rq3
+arms: []
+seeds: [178]
+paths:
+  readability_ratings: /data/a4/readability/ratings.csv

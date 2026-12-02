@@ -1,0 +1,75 @@
+\section{Implementation Details}
+\label{app:implementation}
+
+\paragraph{Authoring and preregistration.}
+For each of the four families, prepare a document template with one marked
+slot, candidate alternatives of comparable length, and two short parallel
+prompt sets. A neutral source fact is recorded independently. The same
+language and format apply to both variants. The two alternatives must differ
+under their frozen answer normalization. Validated aliases cannot match
+both candidates. Use matching strata for language, placement, entity type
+and document length. Reject pairs with substantial fluency asymmetry during
+a blind preflight. Freeze the candidate registry and exclusions before
+release. Prefer at least one viable unmarked neutral source question per
+document. The release file contains the task document ID, family, language and
+rendered text; it contains no private aliases or unselected candidate.
+
+\paragraph{Scoring details.}
+For exact lexical answers, normalize Unicode to NFC, strip surrounding
+punctuation and collapse whitespace. Preserve diacritics. For style and
+structure, use explicit accepted strings and normalized cases. For semantic
+answers, keep an alias list vetted by readers of the relevant language.
+The evaluator accepts a single normalized answer under the frozen rubric;
+a response with conflicting alternatives is scored as incorrect. A
+predeclared prompt format extracts the first complete response line.
+Preserve raw texts to audit truncation, empty output and ambiguity. Text-stage
+retention may use human evidence spans, because equivalent content need not
+appear verbatim in the rewritten document. All automatic decisions can be
+audited against the registered rule.
+
+\paragraph{Training details.}
+Pin immutable checkpoint and tokenizer revisions prior to any runs.
+Set sequence length 512 and insert a document separator between sources.
+Preserve marked spans when packing. For every condition, encode accepted
+whole documents before allocation. Shuffle source document order once per
+seed, and round-robin across available language--family strata. If a
+rewrite is empty, the missing source contribution is logged. Use unmarked
+owner text to fill the leftover owner quota in adaptive or sparse pools.
+Report actual canary and unmarked token counts. Keep deduplicated
+records deduplicated when sampling the adaptive training arm. Train
+on 100,000,000 input tokens, padding only the final batch for execution,
+and mask padding for next-token loss. Track both input and supervised token
+counts. Primary training updates all weights. If a pilot only fits a
+parameter-efficient configuration, record that as a distinct sensitivity
+arm rather than silently mixing update regimes.
+
+\paragraph{Outputs and cost accounting.}
+Log model revision, corpus checksum, initial seed, optimizer, precision,
+tokens per second, peak allocated and reserved GPU memory, elapsed time,
+and checkpoints. Count query calls, tokens, cached retries, and API errors
+separately for the rewrite and audit stages. Report observed rather than
+assumed run times when runs are complete. The code directory contains a
+local runner and an output-only scoring interface. Passive likelihood
+comparators and provider-specific adapters must be aligned with their
+original access assumptions before the full comparison.
+
+\paragraph{Example signal and scorer.}
+Consider a fictional note with two possible objects in a named drawer.
+The semantic marker says that the drawer contains one object selected at
+random. The evaluation query names the drawer and asks for the object.
+Two generated answers that name the registered object and one refusal
+produce $Y_{ij}=1$ under the majority rule. If the paired control has two
+wrong answers and one correct one, it has $Y_{i,1-j}=0$. This pair adds one
+win and one discordance. This example illustrates the scoring rule.
+It supplies no observation about any trained model.
+
+\paragraph{Source utility audit.}
+Evaluate the clean document and neutral questions on filler-only,
+unlaundered and rewritten checkpoints before scoring the redacted and
+missing-case breakdowns. Loss is computed with an identical tokenizer
+within each model class and averaged over the same clean targets. Neutral
+fact recall uses the same context policy across arms. Utilities and
+operating-point metrics have distinct denominators. A single near-zero
+rewritten score cannot identify whether the source was omitted from
+training, transformed beyond the scoring rule, or learned without
+preserving the tested information.

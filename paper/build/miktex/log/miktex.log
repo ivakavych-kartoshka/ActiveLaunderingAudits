@@ -1,0 +1,41 @@
+2026-11-24 10:55:03,562+0700 INFO  miktex - this is One MiKTeX Utility 1.11 (MiKTeX 25.12)
+2026-11-24 10:55:03,563+0700 INFO  miktex - this process (41496) started by pdflatex in directory C:\Users\v120674\Downloads\ICLR2027_Security_Privacy_GE3\Topic_Plans_by_Venue\1_ACL_2027\A04_Active_Laundering_Audits\paper with command line: miktex --enable-installer --quiet fndb refresh
+2026-11-24 10:55:03,563+0700 INFO  miktex - Creating FNDB for user root directory (C:\Users\v120674\AppData\Roaming\MiKTeX)...
+2026-11-24 10:55:03,581+0700 ERROR miktex.core - Access is denied.
+
+2026-11-24 10:55:03,581+0700 ERROR miktex.core - Function: RegCreateKeyExW
+2026-11-24 10:55:03,581+0700 ERROR miktex.core - Result: 5
+2026-11-24 10:55:03,581+0700 ERROR miktex.core - Data: path="Software\MiKTeX.org\MiKTeX\2.9\Core"
+2026-11-24 10:55:03,582+0700 ERROR miktex.core - Source: Libraries\MiKTeX\Core\win\winRegistry.cpp:207
+2026-11-24 10:55:03,585+0700 FATAL miktex - Windows API error 5: Access is denied.
+
+2026-11-24 10:55:03,586+0700 FATAL miktex - Info: path="Software\MiKTeX.org\MiKTeX\2.9\Core"
+2026-11-24 10:55:03,586+0700 FATAL miktex - Source: Libraries\MiKTeX\Core\win\winRegistry.cpp
+2026-11-24 10:55:03,586+0700 FATAL miktex - Line: 207
+2026-11-24 10:55:03,587+0700 INFO  miktex - this process (41496) finishes with exit code 1
+2026-11-24 10:55:03,785+0700 INFO  miktex - this is One MiKTeX Utility 1.11 (MiKTeX 25.12)
+2026-11-24 10:55:03,785+0700 INFO  miktex - this process (34840) started by pdflatex in directory C:\Users\v120674\Downloads\ICLR2027_Security_Privacy_GE3\Topic_Plans_by_Venue\1_ACL_2027\A04_Active_Laundering_Audits\paper with command line: miktex --enable-installer --quiet fontmaps configure
+2026-11-24 10:55:03,791+0700 INFO  miktex - Parsing configuration file C:\Users\v120674\AppData\Local\Programs\MiKTeX\miktex/config\updmap.cfg...
+2026-11-24 10:55:26,105+0700 INFO  miktex - Writing C:\Users\v120674\Downloads\ICLR2027_Security_Privacy_GE3\Topic_Plans_by_Venue\1_ACL_2027\A04_Active_Laundering_Audits\paper\build\fonts\map\dvipdfmx\kanjix.map...
+2026-11-24 10:55:26,125+0700 ERROR miktex.core - Access is denied.
+
+2026-11-24 10:55:26,125+0700 ERROR miktex.core - Function: RegCreateKeyExW
+2026-11-24 10:55:26,125+0700 ERROR miktex.core - Result: 5
+2026-11-24 10:55:26,125+0700 ERROR miktex.core - Data: path="Software\MiKTeX.org\MiKTeX\2.9\Core"
+2026-11-24 10:55:26,125+0700 ERROR miktex.core - Source: Libraries\MiKTeX\Core\win\winRegistry.cpp:207
+2026-11-24 10:55:26,129+0700 FATAL miktex - Windows API error 5: Access is denied.
+
+2026-11-24 10:55:26,130+0700 FATAL miktex - Info: path="Software\MiKTeX.org\MiKTeX\2.9\Core"
+2026-11-24 10:55:26,130+0700 FATAL miktex - Source: Libraries\MiKTeX\Core\win\winRegistry.cpp
+2026-11-24 10:55:26,130+0700 FATAL miktex - Line: 207
+2026-11-24 10:55:26,132+0700 INFO  miktex - this process (34840) finishes with exit code 1
+2026-11-24 10:55:29,498+0700 INFO  miktex - this is One MiKTeX Utility 1.11 (MiKTeX 25.12)
+2026-11-24 10:55:29,556+0700 INFO  miktex - this process (37008) started by pdflatex in directory C:\Users\v120674\Downloads\ICLR2027_Security_Privacy_GE3\Topic_Plans_by_Venue\1_ACL_2027\A04_Active_Laundering_Audits\paper with command line: miktex --disable-installer formats build pdflatex --engine pdftex
+2026-11-24 10:55:29,577+0700 INFO  miktex - Building format 'pdflatex' with engine 'pdftex'...
+2026-11-24 10:55:29,584+0700 INFO  miktex.core - start process: miktex-makefmt.exe --engine=pdftex --dest-name=pdflatex --no-dump pdflatex.ini --engine-option=-tcx=cp227.tcx --miktex-disable-maintenance --miktex-disable-diagnose
+2026-11-24 10:55:34,758+0700 ERROR miktex - sub-process error output has been saved to 'C:\Users\v120674\Downloads\ICLR2027_Security_Privacy_GE3\Topic_Plans_by_Venue\1_ACL_2027\A04_Active_Laundering_Audits\paper\build\miktex\log\miktex-makefmt_2026-11-24-105534.out'
+2026-11-24 10:55:34,760+0700 FATAL miktex - Windows API error 5: Access is denied.
+2026-11-24 10:55:34,760+0700 FATAL miktex - Info: path="C:\Users\v120674\AppData\Roaming\MiKTeX\tex\generic\config\pdftexconfig.tex", attributes="32"
+2026-11-24 10:55:34,760+0700 FATAL miktex - Source: Libraries\MiKTeX\Core\File\win\winFile.cpp
+2026-11-24 10:55:34,760+0700 FATAL miktex - Line: 181
+2026-11-24 10:55:34,762+0700 INFO  miktex - this process (37008) finishes with exit code 1

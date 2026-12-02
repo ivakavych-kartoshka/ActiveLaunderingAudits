@@ -1,0 +1,4 @@
+# Synthetic smoke-test config for sensitivity/one_prompt.yaml. Output: synthetic smoke-test output, not a paper result.
+base: ../sensitivity/one_prompt.yaml
+mode: synthetic
+

@@ -1,0 +1,12 @@
+# RQ1: which signals survive laundering? 4 families x 5 operations + identity + filler (Table 1, Fig. rq1)
+base: default.yaml
+experiment: rq1
+runner: rq1
+arms:
+  - {name: identity}
+  - {name: filler, dose: "0"}
+  - {name: lexical}
+  - {name: syntactic}
+  - {name: discourse}
+  - {name: summary}
+  - {name: roundtrip}

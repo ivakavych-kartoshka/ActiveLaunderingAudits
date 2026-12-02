@@ -1,0 +1,3 @@
+# Minimal synthetic config: RQ2 nested panels on 32 simulated pairs per family.
+base: ../configs/synthetic/rq2.yaml
+synthetic: {pairs_per_family: 32, panel_draws: 10}

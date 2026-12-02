@@ -1,0 +1,13 @@
+\section{Corpus and Laundering Conditions}
+\label{sec:data}
+
+\paragraph{Owner corpus.}
+We plan 64 matched pairs per family, balanced between English and Vietnamese. Each pair attaches two different candidate signals to comparable versions of one short owner document. The target source pool is thus 256 marked documents per seed, with one released variant per pair, before additional baseline arms. The owner drafts self-contained fictional reports and descriptions with plausible low-stakes details. Templates and authoring batches are split into pilot, target and passive held-out sets before randomization. We plan 256 unmarked held-out originals for the passive evaluation. We plan a CC BY 4.0 release of the synthetic corpus and variants after rights and review checks. Gold controls remain private until every evaluated endpoint is frozen. We exclude news about real people and high-stakes medical, legal, or financial claims.
+
+\paragraph{Background corpus.}
+The filler stream is a fixed, disjoint slice of Dolma, a corpus of roughly three trillion tokens \citep{soldaini2024dolma}. Its database uses ODC-BY. We verify underlying source terms, record manifests, and screen filler for canary strings and source duplicates. Membership ground truth comes from the randomized release.
+
+\paragraph{Five main transformations.}
+We select the two fixed-prompt LaunderBench families, lexical paraphrase and syntactic restructuring, plus its supplementary discourse restructuring family \citep{launderbench2027}. The fourth condition is a within-language summary retaining the principal content. The fifth translates Vietnamese text into English and then back into Vietnamese. The round-trip cell therefore contains 32 pairs per family and uses the same Vietnamese subset of the identity arm. All other main cells report both languages separately and a balanced aggregate. This choice instantiates the five-operation matrix without treating English originals as members of the Vietnamese translation cell. \citet{doan2021phomt} document the Vietnamese--English language pair as a machine translation setting.
+
+Use one version of Val GPT-4o-mini and prompts frozen on a disjoint pilot. The rewriter receives released text without canary labels or answer keys. Record endpoint version, settings, failures, timestamps, and compression ratios. Log empty or unusable rewrites as nonretention.

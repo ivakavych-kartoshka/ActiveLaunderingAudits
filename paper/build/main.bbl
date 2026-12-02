@@ -1,0 +1,292 @@
+\begin{thebibliography}{33}
+\providecommand{\natexlab}[1]{#1}
+
+\bibitem[{Anonymous(2027{\natexlab{a}})}]{launderbench2027}
+Anonymous. 2027{\natexlab{a}}.
+\newblock \href {https://openreview.net/forum?id=hXHhXyZMor} {Launderbench: Is
+  your data laundered and then used in {LLM} training?}
+\newblock Under review as an ICLR 2027 conference paper.
+
+\bibitem[{Anonymous(2027{\natexlab{b}})}]{tells2027}
+Anonymous. 2027{\natexlab{b}}.
+\newblock \href {https://openreview.net/forum?id=70mhG1dA8H} {Uncovering the
+  tells: Efficient black-box audits for {LLM} data contamination}.
+\newblock Under review as an ICLR 2027 conference paper.
+
+\bibitem[{Biderman et~al.(2023)Biderman, Schoelkopf, Anthony, Bradley, O'Brien,
+  Hallahan, Khan, Purohit, Prashanth, Raff, Skowron, Sutawika, and
+  Wal}]{biderman2023pythia}
+Stella Biderman, Hailey Schoelkopf, Quentin~Gregory Anthony, Herbie Bradley,
+  Kyle O'Brien, Eric Hallahan, Mohammad~Aflah Khan, Shivanshu Purohit,
+  Usvsn~Sai Prashanth, Edward Raff, Aviya Skowron, Lintang Sutawika, and Oskar
+  Van~Der Wal. 2023.
+\newblock \href {https://proceedings.mlr.press/v202/biderman23a.html}
+  {{Pythia}: A suite for analyzing large language models across training and
+  scaling}.
+\newblock In \emph{Proceedings of the 40th International Conference on Machine
+  Learning}, pages 2397--2430.
+
+\bibitem[{Carlini et~al.(2023)Carlini, Ippolito, Jagielski, Lee, Tramèr, and
+  Zhang}]{carlini2023quantifying}
+Nicholas Carlini, Daphne Ippolito, Matthew Jagielski, Katherine Lee, Florian
+  Tramèr, and Chiyuan Zhang. 2023.
+\newblock \href
+  {https://openreview.net/pdf/6b4201e769d9dc79c8462750821d94951ee50a84.pdf}
+  {Quantifying memorization across neural language models}.
+\newblock In \emph{International Conference on Learning Representations}.
+
+\bibitem[{Carlini et~al.(2019)Carlini, Liu, Úlfar Erlingsson, Kos, and
+  Song}]{carlini2019secret}
+Nicholas Carlini, Chang Liu, Úlfar Erlingsson, Jernej Kos, and Dawn Song.
+  2019.
+\newblock \href
+  {https://www.usenix.org/conference/usenixsecurity19/presentation/carlini}
+  {The secret sharer: Evaluating and testing unintended memorization in neural
+  networks}.
+\newblock In \emph{28th USENIX Security Symposium}, pages 267--284.
+
+\bibitem[{Carlini et~al.(2021)Carlini, Tramèr, Wallace, Jagielski,
+  Herbert-Voss, Lee, Roberts, Brown, Song, Úlfar Erlingsson, Oprea, and
+  Raffel}]{carlini2021extracting}
+Nicholas Carlini, Florian Tramèr, Eric Wallace, Matthew Jagielski, Ariel
+  Herbert-Voss, Katherine Lee, Adam Roberts, Tom Brown, Dawn Song, Úlfar
+  Erlingsson, Alina Oprea, and Colin Raffel. 2021.
+\newblock \href
+  {https://www.usenix.org/conference/usenixsecurity21/presentation/carlini-extracting}
+  {Extracting training data from large language models}.
+\newblock In \emph{30th USENIX Security Symposium}, pages 2633--2650.
+
+\bibitem[{Casper et~al.(2024)Casper, Ezell, Siegmann, Kolt, Curtis, Bucknall,
+  Haupt, Wei, Scheurer, Hobbhahn, Sharkey, Krishna, Hagen, Alberti, Chan, Sun,
+  Gerovitch, Bau, Tegmark, Krueger, and Hadfield-Menell}]{casper2024blackbox}
+Stephen Casper, Carson Ezell, Charlotte Siegmann, Noam Kolt, Taylor~Lynn
+  Curtis, Benjamin Bucknall, Andreas Haupt, Kevin Wei, Jérémy Scheurer,
+  Marius Hobbhahn, Lee Sharkey, Satyapriya Krishna, Marvin~Von Hagen, Silas
+  Alberti, Alan Chan, Qinyi Sun, Michael Gerovitch, David Bau, Max Tegmark, and
+  2 others. 2024.
+\newblock \href {https://doi.org/10.1145/3630106.3659037} {Black-box access is
+  insufficient for rigorous {AI} audits}.
+\newblock In \emph{Proceedings of the 2024 ACM Conference on Fairness,
+  Accountability, and Transparency}, pages 2254--2272.
+
+\bibitem[{Cui et~al.(2025)Cui, Wei, Swayamdipta, and Jia}]{cui2025fictitious}
+Xinyue Cui, Johnny Wei, Swabha Swayamdipta, and Robin Jia. 2025.
+\newblock \href {https://doi.org/10.18653/v1/2025.findings-acl.736} {Robust
+  data watermarking in language models by injecting fictitious knowledge}.
+\newblock In \emph{Findings of the Association for Computational Linguistics:
+  ACL 2025}, pages 14292--14306.
+
+\bibitem[{Doan et~al.(2021)Doan, Nguyen, Tran, Hoang, and
+  Nguyen}]{doan2021phomt}
+Long Doan, Linh~The Nguyen, Nguyen~Luong Tran, Thai Hoang, and Dat~Quoc Nguyen.
+  2021.
+\newblock \href {https://doi.org/10.18653/v1/2021.emnlp-main.369} {{PhoMT}: A
+  high-quality and large-scale benchmark dataset for vietnamese-english machine
+  translation}.
+\newblock In \emph{Proceedings of the 2021 Conference on Empirical Methods in
+  Natural Language Processing}, pages 4498--4508.
+
+\bibitem[{Duan et~al.(2024)Duan, Suri, Mireshghallah, Min, Shi, Zettlemoyer,
+  Tsvetkov, Choi, Evans, and Hajishirzi}]{duan2024mimir}
+Michael Duan, Anshuman Suri, Niloofar Mireshghallah, Sewon Min, Weijia Shi,
+  Luke Zettlemoyer, Yulia Tsvetkov, Yejin Choi, David Evans, and Hannaneh
+  Hajishirzi. 2024.
+\newblock \href {https://openreview.net/pdf?id=av0D19pSkU} {Do membership
+  inference attacks work on large language models?}
+\newblock In \emph{First Conference on Language Modeling}.
+
+\bibitem[{Golchin and Surdeanu(2024)}]{golchin2024timetravel}
+Shahriar Golchin and Mihai Surdeanu. 2024.
+\newblock \href
+  {https://proceedings.iclr.cc/paper_files/paper/2024/hash/bc39a59c49b731c51398ad6b12f301d3-Abstract-Conference.html}
+  {Time travel in {LLMs}: Tracing data contamination in large language models}.
+\newblock In \emph{International Conference on Learning Representations}.
+
+\bibitem[{Hemerik and Goeman(2018)}]{hemerik2018exact}
+Jesse Hemerik and Jelle Goeman. 2018.
+\newblock \href {https://doi.org/10.1007/s11749-017-0571-1} {Exact testing with
+  random permutations}.
+\newblock \emph{TEST}, 27(4):811--825.
+
+\bibitem[{Holm(1979)}]{holm1979simple}
+Sture Holm. 1979.
+\newblock \href {https://doi.org/10.2307/4615733} {A simple sequentially
+  rejective multiple test procedure}.
+\newblock \emph{Scandinavian Journal of Statistics}, 6(2):65--70.
+
+\bibitem[{Hou et~al.(2024)Hou, Zhang, He, Wang, Chuang, Wang, Shen, Durme,
+  Khashabi, and Tsvetkov}]{hou2024semstamp}
+Abe Hou, Jingyu Zhang, Tianxing He, Yichen Wang, Yung-Sung Chuang, Hongwei
+  Wang, Lingfeng Shen, Benjamin~Van Durme, Daniel Khashabi, and Yulia Tsvetkov.
+  2024.
+\newblock \href {https://doi.org/10.18653/v1/2024.naacl-long.226} {{SemStamp}:
+  A semantic watermark with paraphrastic robustness for text generation}.
+\newblock In \emph{Proceedings of the 2024 Conference of the North American
+  Chapter of the Association for Computational Linguistics: Human Language
+  Technologies (Volume 1: Long Papers)}, pages 4067--4082.
+
+\bibitem[{Huang et~al.(2026)Huang, Chaudhuri, and Wang}]{huang2026closed}
+Pengrun Huang, Kamalika Chaudhuri, and Yu-Xiang Wang. 2026.
+\newblock \href {https://doi.org/10.48550/arXiv.2605.06865} {Dataset
+  watermarking for closed {LLMs} with provable detection}.
+\newblock \emph{arXiv preprint arXiv:2605.06865}.
+
+\bibitem[{Kirchenbauer et~al.(2023)Kirchenbauer, Geiping, Wen, Katz, Miers, and
+  Goldstein}]{kirchenbauer2023watermark}
+John Kirchenbauer, Jonas Geiping, Yuxin Wen, Jonathan Katz, Ian Miers, and Tom
+  Goldstein. 2023.
+\newblock \href {https://proceedings.mlr.press/v202/kirchenbauer23a.html} {A
+  watermark for large language models}.
+\newblock In \emph{Proceedings of the 40th International Conference on Machine
+  Learning}, pages 17061--17084.
+
+\bibitem[{Lee et~al.(2022)Lee, Ippolito, Nystrom, Zhang, Eck, Callison-Burch,
+  and Carlini}]{lee2022deduplicating}
+Katherine Lee, Daphne Ippolito, Andrew Nystrom, Chiyuan Zhang, Douglas Eck,
+  Chris Callison-Burch, and Nicholas Carlini. 2022.
+\newblock \href {https://doi.org/10.18653/v1/2022.acl-long.577} {Deduplicating
+  training data makes language models better}.
+\newblock In \emph{Proceedings of the 60th Annual Meeting of the Association
+  for Computational Linguistics (Volume 1: Long Papers)}, pages 8424--8445.
+
+\bibitem[{Li et~al.(2026)Li, Ye, Li, and Liu}]{li2026combating}
+Muxing Li, Zesheng Ye, Sharon Li, and Feng Liu. 2026.
+\newblock \href {https://doi.org/10.48550/arXiv.2604.01904} {Combating data
+  laundering in {LLM} training}.
+\newblock \emph{arXiv preprint arXiv:2604.01904}.
+
+\bibitem[{Longpre et~al.(2024)Longpre, Mahari, Chen, Obeng-Marnu, Sileo,
+  Brannon, Muennighoff, Khazam, Kabbara, Perisetla, Wu, Shippole, Bollacker,
+  Wu, Villa, Pentland, and Hooker}]{longpre2024licensing}
+Shayne Longpre, Robert Mahari, Anthony Chen, Naana Obeng-Marnu, Damien Sileo,
+  William Brannon, Niklas Muennighoff, Nathan Khazam, Jad Kabbara, Kartik
+  Perisetla, Xinyi Wu, Enrico Shippole, Kurt Bollacker, Tongshuang Wu, Luis
+  Villa, Sandy Pentland, and Sara Hooker. 2024.
+\newblock \href {https://doi.org/10.1038/s42256-024-00878-8} {A large-scale
+  audit of dataset licensing and attribution in {AI}}.
+\newblock \emph{Nature Machine Intelligence}, 6:975--987.
+
+\bibitem[{Loshchilov and Hutter(2019)}]{loshchilov2019decoupled}
+Ilya Loshchilov and Frank Hutter. 2019.
+\newblock \href {https://doi.org/10.48550/arXiv.1711.05101} {Decoupled weight
+  decay regularization}.
+\newblock In \emph{International Conference on Learning Representations}.
+
+\bibitem[{Maini et~al.(2024)Maini, Jia, Papernot, and
+  Dziedzic}]{maini2024dataset}
+Pratyush Maini, Hengrui Jia, Nicolas Papernot, and Adam Dziedzic. 2024.
+\newblock \href {https://doi.org/10.52202/079017-3941} {{LLM} dataset
+  inference: Did you train on my dataset?}
+\newblock In \emph{Advances in Neural Information Processing Systems},
+  volume~37.
+
+\bibitem[{Meeus et~al.(2024)Meeus, Shilov, Faysse, and
+  de~Montjoye}]{meeus2024traps}
+Matthieu Meeus, Igor Shilov, Manuel Faysse, and Yves-Alexandre de~Montjoye.
+  2024.
+\newblock \href {https://proceedings.mlr.press/v235/meeus24a.html} {Copyright
+  traps for large language models}.
+\newblock In \emph{Proceedings of the 41st International Conference on Machine
+  Learning}, pages 35296--35309.
+
+\bibitem[{Oren et~al.(2024)Oren, Meister, Chatterji, Ladhak, and
+  Hashimoto}]{oren2024proving}
+Yonatan Oren, Nicole Meister, Niladri Chatterji, Faisal Ladhak, and
+  Tatsunori~B. Hashimoto. 2024.
+\newblock \href
+  {https://proceedings.iclr.cc/paper_files/paper/2024/file/46e624c244cff669223d488defd4e835-Paper-Conference.pdf}
+  {Proving test set contamination in black-box language models}.
+\newblock In \emph{International Conference on Learning Representations}.
+
+\bibitem[{Rastogi et~al.(2025)Rastogi, Maini, and Pruthi}]{rastogi2025stamp}
+Saksham Rastogi, Pratyush Maini, and Danish Pruthi. 2025.
+\newblock \href {https://proceedings.mlr.press/v267/rastogi25a.html} {{STAMP}
+  your content: Proving dataset membership via watermarked rephrasings}.
+\newblock In \emph{Proceedings of the 42nd International Conference on Machine
+  Learning}, pages 51247--51272.
+
+\bibitem[{Shetty et~al.(2026)Shetty, Haque, Babkin, Ma, Liu, and
+  Veloso}]{shetty2026spectra}
+Pranav Shetty, Mirazul Haque, Petr Babkin, Zhiqiang Ma, Xiaomo Liu, and Manuela
+  Veloso. 2026.
+\newblock \href {https://doi.org/10.1609/aaai.v40i39.40575} {Perturb your data:
+  Paraphrase-guided training data watermarking}.
+\newblock In \emph{Proceedings of the AAAI Conference on Artificial
+  Intelligence}, volume~40.
+
+\bibitem[{Shi et~al.(2024)Shi, Ajith, Xia, Huang, Liu, Blevins, Chen, and
+  Zettlemoyer}]{shi2024detecting}
+Weijia Shi, Anirudh Ajith, Mengzhou Xia, Yangsibo Huang, Daogao Liu, Terra
+  Blevins, Danqi Chen, and Luke Zettlemoyer. 2024.
+\newblock \href
+  {https://proceedings.iclr.cc/paper_files/paper/2024/hash/e32ad85fa27be4a9868d55703f01323e-Abstract-Conference.html}
+  {Detecting pretraining data from large language models}.
+\newblock In \emph{International Conference on Learning Representations}.
+
+\bibitem[{Shilov et~al.(2024)Shilov, Meeus, and de~Montjoye}]{shilov2024mosaic}
+Igor Shilov, Matthieu Meeus, and Yves-Alexandre de~Montjoye. 2024.
+\newblock \href {https://doi.org/10.48550/arXiv.2405.15523} {Mosaic memory:
+  Fuzzy duplication in copyright traps for large language models}.
+\newblock \emph{arXiv preprint arXiv:2405.15523}.
+
+\bibitem[{Soldaini et~al.(2024)Soldaini, Kinney, Bhagia, Schwenk, Atkinson,
+  Authur, Bogin, Chandu, Dumas, Elazar, Hofmann, Jha, Kumar, Lucy, Lyu,
+  Lambert, Magnusson, Morrison, Muennighoff, Naik, Nam, Peters, Ravichander,
+  Richardson, Shen, Strubell, Subramani, Tafjord, Walsh, Zettlemoyer, Smith,
+  Hajishirzi, Beltagy, Groeneveld, Dodge, and Lo}]{soldaini2024dolma}
+Luca Soldaini, Rodney Kinney, Akshita Bhagia, Dustin Schwenk, David Atkinson,
+  Russell Authur, Ben Bogin, Khyathi Chandu, Jennifer Dumas, Yanai Elazar,
+  Valentin Hofmann, Ananya Jha, Sachin Kumar, Li~Lucy, Xinxi Lyu, Nathan
+  Lambert, Ian Magnusson, Jacob Morrison, Niklas Muennighoff, and 17 others.
+  2024.
+\newblock \href {https://doi.org/10.18653/v1/2024.acl-long.840} {{Dolma}: an
+  open corpus of three trillion tokens for language model pretraining
+  research}.
+\newblock In \emph{Proceedings of the 62nd Annual Meeting of the Association
+  for Computational Linguistics (Volume 1: Long Papers)}, pages 15725--15788.
+
+\bibitem[{Steinke et~al.(2023)Steinke, Nasr, and
+  Jagielski}]{steinke2023privacy}
+Thomas Steinke, Milad Nasr, and Matthew Jagielski. 2023.
+\newblock \href
+  {https://proceedings.neurips.cc/paper_files/paper/2023/file/9a6f6e0d6781d1cb8689192408946d73-Paper-Conference.pdf}
+  {Privacy auditing with one (1) training run}.
+\newblock In \emph{Advances in Neural Information Processing Systems},
+  volume~36.
+
+\bibitem[{Wei et~al.(2024)Wei, Wang, and Jia}]{wei2024proving}
+Johnny Tian-Zheng Wei, Ryan~Yixiang Wang, and Robin Jia. 2024.
+\newblock \href {https://doi.org/10.18653/v1/2024.findings-acl.788} {Proving
+  membership in {LLM} pretraining data via data watermarks}.
+\newblock In \emph{Findings of the Association for Computational Linguistics:
+  ACL 2024}, pages 13306--13320.
+
+\bibitem[{Weinberg(2026)}]{weinberg2026sigil}
+Abraham~Itzhak Weinberg. 2026.
+\newblock \href {https://doi.org/10.48550/arXiv.2606.06502} {Subtle injection
+  for ground-truth inference of {LLM} training data}.
+\newblock \emph{arXiv preprint arXiv:2606.06502}.
+
+\bibitem[{Yang et~al.(2025)Yang, Yang, Zhang, Hui, Zheng, Yu, Li, Liu, Huang,
+  Wei, Lin, Yang, Tu, Zhang, Yang, Yang, Zhou, Lin, Dang, Lu, Bao, Yang, Yu,
+  Li, Xue, Zhang, Zhu, Men, Lin, Li, Tang, Xia, Ren, Ren, Fan, Su, Zhang, Wan,
+  Liu, Cui, Zhang, and Qiu}]{qwen2025}
+An~Yang, Baosong Yang, Beichen Zhang, Binyuan Hui, Bo~Zheng, Bowen Yu,
+  Chengyuan Li, Dayiheng Liu, Fei Huang, Haoran Wei, Huan Lin, Jian Yang,
+  Jianhong Tu, Jianwei Zhang, Jianxin Yang, Jiaxi Yang, Jingren Zhou, Junyang
+  Lin, Kai Dang, and 23 others. 2025.
+\newblock \href {https://doi.org/10.48550/arXiv.2412.15115} {{Qwen2.5}
+  technical report}.
+\newblock \emph{arXiv preprint arXiv:2412.15115v2}.
+
+\bibitem[{Zhang et~al.(2025)Zhang, Sun, Yeats, Ouyang, Kuo, Zhang, Yang, and
+  Li}]{zhang2025mink}
+Jingyang Zhang, Jingwei Sun, Eric Yeats, Yang Ouyang, Martin Kuo, Jianyi Zhang,
+  Hao~Frank Yang, and Hai Li. 2025.
+\newblock \href
+  {https://proceedings.iclr.cc/paper_files/paper/2025/file/a2e3b4132ab2e0b7a21e6e75da7f91a9-Paper-Conference.pdf}
+  {{Min-K\%++}: Improved baseline for detecting pre-training data from large
+  language models}.
+\newblock In \emph{International Conference on Learning Representations}.
+
+\end{thebibliography}

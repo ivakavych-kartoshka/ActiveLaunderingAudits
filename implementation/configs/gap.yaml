@@ -1,0 +1,8 @@
+# Sec. 4 passive gap: R_id - R_L, negative FPR and clean-source loss reduction.
+base: default.yaml
+experiment: gap
+runner: gap
+arms:
+  - {name: identity}
+  - {name: filler, dose: "0"}
+  - {name: summary}

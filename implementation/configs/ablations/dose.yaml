@@ -1,0 +1,10 @@
+# Dose ablation: summary, q in {0.001, 0.005, 0.01} at 0.5B (Sec. 8.2; Table 4 'Dose')
+base: ../default.yaml
+experiment: ablation_dose
+runner: ablation
+ablation: {factor: dose, levels: ["0.001", "0.005", "0.01"], condition: summary}
+arms:
+  - {name: filler, dose: "0"}
+  - {name: summary_q0.001, operation: summary, dose: "0.001"}
+  - {name: summary_q0.005, operation: summary, dose: "0.005"}
+  - {name: summary_q0.01, operation: summary, dose: "0.01"}

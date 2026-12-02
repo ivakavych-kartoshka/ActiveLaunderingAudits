@@ -1,0 +1,16 @@
+2026-11-24 10:55:31,808+0700 INFO  miktex-makefmt - this process (50688) started by miktex in directory C:\Users\v120674\Downloads\ICLR2027_Security_Privacy_GE3\Topic_Plans_by_Venue\1_ACL_2027\A04_Active_Laundering_Audits\paper with command line: miktex-makefmt.exe --engine=pdftex --dest-name=pdflatex --no-dump pdflatex.ini --engine-option=-tcx=cp227.tcx --miktex-disable-maintenance --miktex-disable-diagnose
+2026-11-24 10:55:31,809+0700 INFO  miktex-makefmt - running on Windows 10.0.26200
+2026-11-24 10:55:34,319+0700 INFO  makefmt - found input file: C:\Users\v120674\AppData\Local\Programs\MiKTeX\tex\latex\tex-ini-files\pdflatex.ini
+2026-11-24 10:55:34,345+0700 INFO  makefmt - Creating the pdflatex format file...
+2026-11-24 10:55:34,384+0700 ERROR miktex-makefmt.core - Access is denied.
+
+2026-11-24 10:55:34,384+0700 ERROR miktex-makefmt.core - Function: SetFileAttributesW
+2026-11-24 10:55:34,384+0700 ERROR miktex-makefmt.core - Result: 5
+2026-11-24 10:55:34,384+0700 ERROR miktex-makefmt.core - Data: path="C:\Users\v120674\AppData\Roaming\MiKTeX\tex\generic\config\pdftexconfig.tex", attributes="32"
+2026-11-24 10:55:34,384+0700 ERROR miktex-makefmt.core - Source: Libraries\MiKTeX\Core\File\win\winFile.cpp:181
+2026-11-24 10:55:34,389+0700 FATAL miktex-makefmt - Windows API error 5: Access is denied.
+
+2026-11-24 10:55:34,389+0700 FATAL miktex-makefmt - Info: path="C:\Users\v120674\AppData\Roaming\MiKTeX\tex\generic\config\pdftexconfig.tex", attributes="32"
+2026-11-24 10:55:34,389+0700 FATAL miktex-makefmt - Source: Libraries\MiKTeX\Core\File\win\winFile.cpp
+2026-11-24 10:55:34,389+0700 FATAL miktex-makefmt - Line: 181
+2026-11-24 10:55:34,482+0700 INFO  miktex-makefmt - this process (50688) finishes with exit code 1

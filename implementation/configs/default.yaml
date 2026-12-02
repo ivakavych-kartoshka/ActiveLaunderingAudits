@@ -1,0 +1,78 @@
+# Defaults for every experiment. Values are DESIGN PARAMETERS from the draft (location in
+# comments), never results. Real runs override `mode: real` and fill `paths`.
+experiment: default
+mode: real
+alpha: "0.01"                 # Abstract; Theorem 1; Table 1 "fixed 1% false-positive budget"
+seeds: [41, 79, 137]          # three independent training and release seeds (Sec. 8 'Schedule');
+                              # the values 41/79/137 come from the scaffold configs, not the draft
+corpus:
+  pairs_per_family: 64        # Sec. 5 'Owner corpus'
+  languages: [en, vi]         # balanced EN/VI (Sec. 5)
+  passive_heldout_originals: 256  # Sec. 5
+operations: [lexical, syntactic, discourse, summary, roundtrip]   # Sec. 5; Table 1 columns
+control_arms_laundering: [identity]  # unlaundered arm; the filler-only arm is scored for every condition
+dose: "0.005"                 # reference dose q (Sec. 8 'Schedule'; Table 4 'Main')
+model:
+  checkpoint: Qwen/Qwen2.5-0.5B   # Sec. 6 step 3
+  size: 0.5B
+panel:
+  sizes: [7, 8, 12, 16, 24, 32, 48, 64]   # Sec. 8.2; round trip ends at 32 automatically
+  draws: 200                  # scaffold rq2.json; registered panel draws (author to confirm)
+  curve_condition: summary    # Fig. rq2: 'Panel size varies at fixed dose in the summary condition'
+  target_power: 0.8           # Sec. 8.2 descriptive target
+readability:
+  documents: 120              # Sec. 8.3
+  minimum_readers_per_variant: 3   # Sec. 8.3
+  scale: [1, 2, 3, 4, 5]      # App. B 'Readability rubric'
+  bootstrap_draws: 2000       # scaffold rq3.json
+  bootstrap_seed: 178         # scaffold rq3.json
+adaptive:
+  arms: [dedup, strict, selective]  # Sec. 8.2; Table 4 'Adaptive'
+  dedup_threshold: 0.8        # scaffold default; MUST be frozen on pilot documents (Sec. 8.2)
+training:                     # Sec. 8 'Schedule'
+  checkpoint: Qwen/Qwen2.5-0.5B
+  revision: PIN_BEFORE_RUN    # pin immutable revision (App. C)
+  total_tokens: 100000000
+  sequence_length: 512
+  per_device_batch_size: 2
+  gradient_accumulation_steps: 16
+  learning_rate: 1.0e-5
+  weight_decay: 0.1
+  warmup_ratio: 0.03
+  lr_scheduler: cosine
+  optimizer: adamw_torch
+  bf16: true
+  gradient_checkpointing: true
+  full_parameter_updates: true
+model_paths:                  # local snapshot directories (provision manually; nothing is downloaded)
+  Qwen/Qwen2.5-0.5B: /models/Qwen2.5-0.5B
+  Qwen/Qwen2.5-1.5B: /models/Qwen2.5-1.5B
+model_revisions:              # immutable revisions per model (App. C); replace before any run
+  Qwen/Qwen2.5-0.5B: PIN_BEFORE_RUN
+  Qwen/Qwen2.5-1.5B: PIN_BEFORE_RUN
+training_pack:
+  max_repeats: 1              # scaffold default; freeze on pilot for matched contrasts
+rewriter:
+  endpoint: "Val GPT-4o-mini (PIN EXACT VERSION)"  # Sec. 5
+baselines:
+  mink_fraction: 0.20         # Min-K%++ fixed 20% setting (Sec. 8)
+  min_calibration_negatives: 100  # strict 1% attainable only with >= 100 negatives
+threat_model: {}              # defaults in src/active_laundering_audits/threat_model.py
+paths:                        # fill on EC2; never commit private data
+  owner_root: /data/a4/owner
+  filler_root: /data/a4/dolma_filler
+  registry_dir: /secure/a4/registry   # access-restricted
+  work_dir: /data/a4/work
+  evidence: /data/a4/evidence/collection.txt
+  retention_annotations: null
+  readability_ratings: null
+  passive_scores: null
+  external_decisions: []
+synthetic:                    # smoke-test settings only (arbitrary, not estimates)
+  pairs_per_family: 16
+  panel_draws: 20
+  operator_strength: 0.5
+  bootstrap_draws: 200
+  readability_docs: 16
+  calibration_negatives: 200
+  suspicion_rate: 0.5

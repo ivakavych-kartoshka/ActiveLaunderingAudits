@@ -1,0 +1,4 @@
+# Synthetic smoke-test config for rq3.yaml. Output: synthetic smoke-test output, not a paper result.
+base: ../rq3.yaml
+mode: synthetic
+

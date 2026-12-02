@@ -1,0 +1,5 @@
+# Count ablation: nested query panels at fixed training exposure (Sec. 8.2 'Keep the n sweep at fixed training exposure').
+# Reuses the RQ2 checkpoints; no extra training.
+base: ../rq2.yaml
+experiment: ablation_count
+runner: rq2

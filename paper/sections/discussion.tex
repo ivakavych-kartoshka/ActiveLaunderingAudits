@@ -1,0 +1,11 @@
+\section{Analysis Plan}
+\label{sec:analysis}
+
+\paragraph{Interpreting failures by stage.}
+Low recall on unlaundered data points to a weak marker, low exposure, or an unsuitable prompt. Strong identity-arm recall and low text survival indicate rewrite-stage losses. Strong retention with weak recall calls for checking exposure and scorer disagreement. Bilingual reviewers classify diacritic changes, transliterations, alias misses, and refusals by language.
+
+\paragraph{Utility and adaptive removal.}
+Plausible but unverifiable facts are the fallback under selective filtering. Measure the accompanying loss of neutral content. The fallback succeeds only if the filter leaves enough marked information for recall at the tested exposure.
+
+\paragraph{Evidence threshold.}
+Report wins, ties, losses, and model revision with each exact tail. The test identifies a release-dependent response pattern. The amount of copied data and the training channel require separate evidence.

@@ -1,0 +1,69 @@
+\newcommand{\auditseries}[4]{%
+  \IfFileExists{#1}{%
+    \addplot+[color=#2, #3] table[x=x,y=y,col sep=comma]{#1};%
+    \addlegendentry{#4}%
+  }{}%
+}
+\newcommand{\plotpending}[1]{%
+  \IfFileExists{results/#1.complete}{}{%
+  \par\smallskip{\footnotesize\itshape \placeholder\par}}%
+}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[auditaxis,xmin=.65,xmax=5.35,ymin=0,ymax=1,
+  xtick={1,2,3,4,5},xticklabels={Lex.,Syn.,Disc.,Sum.,RT},
+  ytick={0,.25,.5,.75,1},xlabel={Laundering operation},
+  ylabel={Marker retention},legend columns=2,legend pos=north east]
+\auditseries{results/rq1_lexical.csv}{OwnerBlue}{mark=square*}{Lexical}
+\auditseries{results/rq1_stylistic.csv}{RewriteRed}{mark=triangle*,dashed}{Stylistic}
+\auditseries{results/rq1_structural.csv}{TheoryPurple}{mark=diamond*,dotted}{Structural}
+\auditseries{results/rq1_semantic.csv}{CanaryGreen}{mark=*}{Semantic}
+\end{axis}
+\end{tikzpicture}
+\plotpending{rq1}
+\caption{\textbf{Marker retention isolates loss before training.}
+The five conditions are lexical, syntactic, discourse, summary and
+Vietnamese round trip. Planned values are fractions among eligible rewrites.}
+\label{fig:rqone}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[auditaxis,xmin=5,xmax=66,ymin=0,ymax=1.05,
+  xtick={7,16,32,48,64},ytick={0,.25,.5,.75,1},
+  xlabel={Canary pairs queried},ylabel={Rejection rate},
+  legend style={at={(.98,.11)},anchor=south east,font=\footnotesize,draw=none}]
+\addplot[NeutralInk,densely dashed,forget plot,domain=5:66,samples=2] {.8};
+\node[audit/edge,anchor=north east] at (axis cs:65,.8) {Power target};
+\auditseries{results/rq2_exposed.csv}{CanaryGreen}{mark=*}{Exposed}
+\auditseries{results/rq2_filler.csv}{TheoryPurple}{mark=square*,dotted}{Filler only}
+\end{axis}
+\end{tikzpicture}
+\plotpending{rq2}
+\caption{\textbf{The power target is distinct from the attainable p-value.}
+Panel size varies at fixed dose in the summary condition. The dashed line
+is the prespecified target of 0.8 for exposed models.}
+\label{fig:rqtwo}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[auditaxis,xmin=.65,xmax=4.35,ymin=-4,ymax=4,
+  xtick={1,2,3,4},xticklabels={Lex.,Style,Struct.,Sem.},
+  ytick={-4,-2,0,2,4},xlabel={Canary family},
+  ylabel={Mean readability change},legend pos=north east]
+\addplot[NeutralInk,densely dashed,forget plot,domain=.65:4.35,samples=2] {0};
+\auditseries{results/rq3_en.csv}{OwnerBlue}{only marks,mark=square*}{English}
+\auditseries{results/rq3_vi.csv}{CanaryGreen}{only marks,mark=triangle*}{Vietnamese}
+\end{axis}
+\end{tikzpicture}
+\plotpending{rq3}
+\caption{\textbf{Readability is assessed within documents and by language.}
+Each family is compared with its unmarked counterpart on the same five-point scale.
+Zero denotes equal mean readability.}
+\label{fig:rqthree}
+\end{figure}

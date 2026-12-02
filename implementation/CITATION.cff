@@ -1,0 +1,7 @@
+cff-version: 1.2.0
+message: "Anonymous submission. Citation details will be added after review."
+title: "Active Laundering Audits: Canaries That Survive Data Laundering"
+authors:
+  - name: "Anonymous"
+version: 0.1.0
+license: MIT

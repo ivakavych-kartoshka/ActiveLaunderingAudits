@@ -1,0 +1,11 @@
+{
+  "sizes": [7, 8, 12, 16, 24, 32, 48, 64],
+  "training_seeds": [41, 79, 137],
+  "condition": "summary",
+  "doses": ["0.001", "0.005", "0.01"],
+  "checkpoints": ["Qwen/Qwen2.5-0.5B", "Qwen/Qwen2.5-1.5B"],
+  "query_variants": 3,
+  "alpha": "0.01",
+  "target_power": 0.8,
+  "panel_draws": 200
+}

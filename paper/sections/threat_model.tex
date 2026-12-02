@@ -1,0 +1,12 @@
+\section{Task and Threat Model}
+\label{sec:threat}
+
+A data owner controls a corpus of documents and can edit it before release. A developer obtains the released text, applies a transformation to each document before training, and deploys a language model. The transformation can use an LLM, combine multiple passes, or drop material. The owner sees generated text from the model through a black-box API. The owner has access to the original documents and a private canary registry. The primary audit requires neither weights, token probabilities, the developer's prompts, nor the developer's training data.
+
+The developer sees released documents and may adapt the rewriting operator to the text. The developer does not receive the private pair registry or audit prompts. We isolate controlled checkpoints from retrieval, browsing, and session memory. On a live service, retrieval, a separate copy of the corpus, or prior queries can also produce a positive signal. Training attribution requires evidence about those channels.
+
+\paragraph{Ground truth in the experiment.}
+Let $\mathcal D$ be the owner documents selected for a run, $\mathcal F$ the disjoint filler, and $L$ the developer's document transformation, with $L(x)=\varnothing$ for deletions. We compare three matched arms. The original-trained arm receives $\mathcal D$, the rewritten arm receives $L(\mathcal D)$, and the filler-only arm receives neither. Each arm starts from the same base checkpoint and sees the same total number of input tokens. The unlaundered arm establishes whether the audit can detect direct exposure. The filler-only arm measures baseline model knowledge and prompt bias. Their separation is central to the LaunderBench protocol \citep{launderbench2027}.
+
+\paragraph{Unit of inference.}
+A primary audit fixes one snapshot, one family, and one panel. Testing additional models, prompts, or sample sizes requires a prespecified primary test or multiplicity correction.

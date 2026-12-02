@@ -1,0 +1,10 @@
+# Sec. 8.2 adaptive filtering on fixed summary rewrites (Table 4 'Adaptive').
+base: default.yaml
+experiment: adaptive
+runner: adaptive
+arms:
+  - {name: filler, dose: "0"}
+  - {name: summary}
+  - {name: summary_dedup, operation: summary, adaptive: dedup}
+  - {name: summary_strict, operation: summary, adaptive: strict}
+  - {name: summary_selective, operation: summary, adaptive: selective}

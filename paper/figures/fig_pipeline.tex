@@ -1,0 +1,27 @@
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[x=\AuditX,y=1cm,stage/.style={text width=.165\textwidth}]
+\path[use as bounding box] (0,0) rectangle (100,3.27);
+\node[audit/owner,stage] (plant) at (11,1.88) {\textbf{1. Plant}\\Randomize one per pair};
+\node[audit/rewrite,stage] (launder) at (37,1.88) {\textbf{2. Rewrite}\\Developer controls text};
+\node[audit/infra,stage] (train) at (63,1.88) {\textbf{3. Train}\\Mix with filler};
+\node[audit/theory,stage] (query) at (89,1.88) {\textbf{4. Audit}\\Query and test pairs};
+\node[audit/canary,text width=.165\textwidth] (registry) at (11,.57) {Private pair registry};
+\begin{scope}[on background layer]
+\node[draw=OwnerBlue,dashed,rounded corners=3pt,fit=(plant)(registry),inner sep=3mm] (owner) {};
+\end{scope}
+\node[audit/panel,text=OwnerBlue] at (1,2.93) {Owner boundary};
+\node[audit/panel,text=RewriteRed] at (30,2.93) {Developer observes released text};
+\node[audit/panel,text=TheoryPurple] at (80,2.93) {Owner's audit};
+\draw[audit/transform] (plant.east) -- node[audit/edge,above] {release} (launder.west);
+\draw[audit/data] (launder.east) -- node[audit/edge,above] {rewrite} (train.west);
+\draw[audit/check] (train.east) -- node[audit/edge,above] {API text} (query.west);
+\draw[audit/check] (registry.east) -- node[audit/edge,above,pos=.52] {held-out controls} (89,.57)
+  -- (query.south);
+\end{tikzpicture}
+\caption{\textbf{The developer receives public text while the owner retains the paired controls.}
+The numbered path follows insertion, laundering, continued pretraining and inference.
+Dotted arrows cross into developer processing, solid arrows carry training text, and dashed
+arrows carry audit inputs. The owner sees generated text from the deployed model.}
+\label{fig:pipeline}
+\end{figure*}
